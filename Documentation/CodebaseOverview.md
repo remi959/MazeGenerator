@@ -111,9 +111,21 @@ At the end of `Initialize`, the topology has created a grid/collection where:
 
 Algorithms are topology-independent: they operate only on `IMazeTopology` and `CellBase`.
 
-Implemented algorithm:
+Implemented algorithms:
 
-- `RecursiveBacktracker` (depth-first search carving)
+- `RecursiveBacktracker` (depth-first search carving) — produces long corridors
+- `PrimsAlgorithm` (randomized Prim's / minimum spanning tree) — produces more branching
+- `HuntAndKillAlgorithm` (hunt-and-kill) — hybrid of random walk and systematic search
+
+All algorithms support both instant generation (`Generate()`) and step-by-step generation (`GenerateSteps()`) for visualization.
+
+#### Algorithm Comparison
+
+| Algorithm | Corridor Length | Dead Ends | Speed | Character |
+|-----------|----------------|-----------|-------|-----------|
+| Recursive Backtracker | Long | Few | Fast | Winding paths |
+| Prim's | Short | Many | Medium | Organic branching |
+| Hunt-and-Kill | Medium | Medium | Medium | Balanced |
 
 #### Step-by-step: how `RecursiveBacktracker` carves a perfect maze
 
@@ -149,7 +161,24 @@ After generation:
 - The topology still owns the cells.
 - The algorithm has filled in `links` to represent passages.
 - Visualizers do *not* modify the maze; they only read geometry emitted by the topology.
+### Step-by-step (Animated) Generation
 
+For vector visualization, the UI supports animated step-by-step generation:
+
+1. `UIController` calls `MazeController.StartGenerateMazeStepwiseSpeed()` with:
+   - `stepsPerSecond`: User-controlled speed (via speed slider)
+   - `maxStepsPerFrame`: Cap to prevent frame drops
+   - `onProgress`: Callback to refresh the visualization
+   - `onComplete`: Callback when generation finishes
+
+2. `MazeController` runs a coroutine that:
+   - Yields `MazeStep` objects from the algorithm's `GenerateSteps()` iterator
+   - Accumulates a "step budget" based on elapsed time
+   - Calls `onProgress` to trigger visualization refresh
+
+3. The user can click "Skip" to complete generation instantly.
+
+This architecture decouples generation speed from frame rate and allows smooth visualization even for large mazes.
 ```mermaid
 sequenceDiagram
   participant UI as UIController
@@ -324,6 +353,31 @@ To add a visualizer that works with all current topologies:
 - `Assets/Scripts/Core/TopologyBase.cs` — base topology + geometry contract.
 - `Assets/Scripts/Shared/Interfaces/IMazeGeometry.cs` — geometry primitives.
 - `Assets/Scripts/Visualization/*Visualizer.cs` — rendering implementations.
+- `Assets/Scripts/Algorithms/*.cs` — maze generation algorithms.
+
+## UI Features
+
+The UI (`UIController`) provides the following features:
+
+### Generation Controls
+- **Width/Height fields**: Set maze dimensions (10-250)
+- **Size slider**: Quickly adjust square maze size
+- **Algorithm dropdown**: Choose generation algorithm (Recursive Backtracker, Prim's, Hunt-and-Kill)
+- **Topology dropdown**: Choose cell shape (Rectangular, Hexagonal, Triangular)
+- **Seed field**: Set random seed (-1 for random)
+
+### Visualization Controls
+- **Visualizer dropdown**: Switch between Vector, Texture, Isometric, and 3D Mesh views
+- **Zoom controls**: Zoom in/out, reset, fit-to-view
+- **Mouse wheel zoom**: Ctrl+scroll to zoom
+
+### Animation Controls (Vector mode)
+- **Speed slider**: Control generation animation speed (steps per second)
+- **Skip button**: Complete generation instantly during animation
+
+### Layout Controls
+- **Settings toggle**: Show/hide the settings panel
+- **Safe area support**: Respects device notches and safe areas on mobile
 
 ## Troubleshooting
 

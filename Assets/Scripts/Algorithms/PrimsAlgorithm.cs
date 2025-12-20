@@ -19,9 +19,13 @@ namespace Assets.Scripts.Algorithms
 
         protected override void ExecuteAlgorithm(IMazeTopology topology)
         {
-            // Start at a random cell.
+            foreach (var _ in ExecuteAlgorithmSteps(topology)) { }
+        }
+
+        protected override IEnumerable<MazeStep> ExecuteAlgorithmSteps(IMazeTopology topology)
+        {
             CellBase start = topology.GetRandomCell(Random);
-            if (start == null) return;
+            if (start == null) yield break;
 
             start.Visited = true;
 
@@ -46,7 +50,6 @@ namespace Assets.Scripts.Algorithms
                 frontier.Remove(cell);
                 inFrontier.Remove(cell.Id);
 
-                // Connect this frontier cell to a random visited neighbor.
                 var visitedNeighbors = cell.Neighbors.Where(n => n != null && n.Visited).ToList();
                 CellBase neighbor = GetRandomElement(visitedNeighbors);
                 if (neighbor == null)
@@ -54,8 +57,9 @@ namespace Assets.Scripts.Algorithms
 
                 cell.Link(neighbor);
                 cell.Visited = true;
-
                 AddFrontierFrom(cell);
+
+                yield return new MazeStep(neighbor, cell);
             }
         }
     }

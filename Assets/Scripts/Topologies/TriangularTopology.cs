@@ -177,7 +177,7 @@ namespace Assets.Scripts.Topologies
                     if (cell == null) continue;
 
                     Vector3[] verts = GetTriangleVertices3D(cell);
-                    polygons.Add(new FloorPolygon(verts));
+                    polygons.Add(new FloorPolygon(cell.Id, verts));
                 }
             }
 

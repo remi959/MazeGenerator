@@ -181,7 +181,7 @@ namespace Assets.Scripts.Topologies
                     );
                 }
 
-                polygons.Add(new FloorPolygon(vertices));
+                polygons.Add(new FloorPolygon(cell.Id, vertices));
             }
 
             return polygons;

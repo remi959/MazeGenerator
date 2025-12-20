@@ -44,6 +44,23 @@ namespace Assets.Scripts.Core
             ExecuteAlgorithm(topology);
         }
 
+        /// <summary>
+        /// Generates a maze step-by-step.
+        /// Each yielded step represents a single carve/link operation.
+        /// Useful for visualizing the algorithm over time.
+        /// </summary>
+        public IEnumerable<MazeStep> GenerateSteps(IMazeTopology topology, MazeSettings settings)
+        {
+            int seed = settings.UseRandomSeed
+                ? System.Environment.TickCount
+                : settings.Seed;
+            Random = new System.Random(seed);
+
+            topology.Reset();
+
+            return ExecuteAlgorithmSteps(topology);
+        }
+
         #endregion
 
         #region Protected Methods
@@ -55,12 +72,21 @@ namespace Assets.Scripts.Core
         protected abstract void ExecuteAlgorithm(IMazeTopology topology);
 
         /// <summary>
+        /// Optional step-wise implementation.
+        /// Default behavior runs the full algorithm and yields no steps.
+        /// </summary>
+        protected virtual IEnumerable<MazeStep> ExecuteAlgorithmSteps(IMazeTopology topology)
+        {
+            ExecuteAlgorithm(topology);
+            yield break;
+        }
+
+        /// <summary>
         /// Gets a random element from a collection.
         /// </summary>
         protected T GetRandomElement<T>(IList<T> list)
         {
-            if (list == null || list.Count == 0) return default;
-            return list[Random.Next(list.Count)];
+            return list is { Count: > 0 } ? list[Random.Next(list.Count)] : default;
         }
 
         protected T GetRandomElement<T>(IEnumerable<T> enumerable)
@@ -70,5 +96,20 @@ namespace Assets.Scripts.Core
         }
 
         #endregion
+    }
+
+    /// <summary>
+    /// A single step in a maze-generation visualization.
+    /// </summary>
+    public readonly struct MazeStep
+    {
+        public CellBase From { get; }
+        public CellBase To { get; }
+
+        public MazeStep(CellBase from, CellBase to)
+        {
+            From = from;
+            To = to;
+        }
     }
 }

@@ -44,15 +44,23 @@
                 <ui:DropdownField name="visualizer-dropdown" class="dropdown-field"/>
             </ui:VisualElement>
 
+            <ui:VisualElement class="input-row">
+                <ui:Label text="Speed" class="input-label"/>
+                <ui:SliderInt name="speed-slider" low-value="100" high-value="50000" value="8000" class="size-slider"/>
+            </ui:VisualElement>
+            <ui:Label name="speed-value-label" text="8000 steps/s" class="hint-text"/>
+
             <ui:VisualElement class="spacer"/>
 
             <ui:Button name="generate-button" text="Generate Maze" class="generate-button"/>
+            <ui:Button name="skip-button" text="Skip" class="clear-button"/>
             <ui:Button name="clear-button" text="Clear" class="clear-button"/>
             <ui:Label name="status-label" text="Ready" class="status-label"/>
         </ui:VisualElement>
 
         <ui:VisualElement name="display-panel" class="display-panel">
             <ui:VisualElement name="zoom-controls" class="zoom-controls">
+                <ui:Button name="settings-toggle-button" text="Settings" class="zoom-reset-button"/>
                 <ui:Button name="zoom-out-button" text="-" class="zoom-button"/>
                 <ui:Label name="zoom-label" text="100%" class="zoom-label"/>
                 <ui:Button name="zoom-in-button" text="+" class="zoom-button"/>

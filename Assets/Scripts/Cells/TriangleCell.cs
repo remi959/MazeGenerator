@@ -143,10 +143,7 @@ namespace Assets.Scripts.Cells
         /// Gets the vertical direction for this triangle's orientation.
         /// </summary>
         /// <returns>South for upward triangles, North for downward triangles.</returns>
-        public TriangleDirection GetVerticalDirection()
-        {
-            return IsUpward ? TriangleDirection.South : TriangleDirection.North;
-        }
+        public TriangleDirection GetVerticalDirection() => IsUpward ? TriangleDirection.South : TriangleDirection.North;
 
         #endregion
     }

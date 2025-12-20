@@ -116,6 +116,9 @@ namespace Assets.Scripts.Topologies
             {
                 for (int x = 0; x < width; x++)
                 {
+                    var cell = GetCellAt(x, y);
+                    if (cell == null) continue;
+                    
                     float x0 = x * cellSize;
                     float z0 = y * cellSize;
                     float x1 = (x + 1) * cellSize;
@@ -123,6 +126,7 @@ namespace Assets.Scripts.Topologies
 
                     // Square floor polygon (4 vertices)
                     polygons.Add(new FloorPolygon(
+                        cell.Id,
                         new Vector3(x0, 0, z0),
                         new Vector3(x1, 0, z0),
                         new Vector3(x1, 0, z1),

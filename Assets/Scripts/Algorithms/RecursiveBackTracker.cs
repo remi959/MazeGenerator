@@ -28,10 +28,16 @@ namespace Assets.Scripts.Algorithms
 
         protected override void ExecuteAlgorithm(IMazeTopology topology)
         {
+            foreach (var _ in ExecuteAlgorithmSteps(topology)) { }
+        }
+
+        protected override IEnumerable<MazeStep> ExecuteAlgorithmSteps(IMazeTopology topology)
+        {
             var stack = new Stack<CellBase>();
 
-            // Start at random cell
             CellBase currentCell = topology.GetRandomCell(Random);
+            if (currentCell == null) yield break;
+
             currentCell.Visited = true;
             stack.Push(currentCell);
 
@@ -39,22 +45,20 @@ namespace Assets.Scripts.Algorithms
             {
                 currentCell = stack.Peek();
 
-                // Get unvisited neighbors (works for ANY cell type!)
                 var unvisitedNeighbors = currentCell.GetUnvisitedNeighbors().ToList();
-
                 if (unvisitedNeighbors.Count > 0)
                 {
-                    // Choose random neighbor
                     CellBase chosen = GetRandomElement(unvisitedNeighbors);
-
-                    // Link cells (remove wall between them)
                     currentCell.Link(chosen);
-
-                    // Move to chosen cell
                     chosen.Visited = true;
                     stack.Push(chosen);
+
+                    yield return new MazeStep(currentCell, chosen);
                 }
-                else stack.Pop();
+                else
+                {
+                    stack.Pop();
+                }
             }
         }
     }

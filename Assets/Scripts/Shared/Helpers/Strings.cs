@@ -11,11 +11,14 @@ namespace Assets.Scripts.Shared.Helpers
         public const string WIDTH_FIELD = "width-field";
         public const string HEIGHT_FIELD = "height-field";
         public const string SIZE_SLIDER = "size-slider";
+        public const string SPEED_SLIDER = "speed-slider";
+        public const string SPEED_VALUE_LABEL = "speed-value-label";
         public const string ALGORITHM_DROPDOWN = "algorithm-dropdown";
         public const string TOPOLOGY_DROPDOWN = "topology-dropdown";
         public const string VISUALIZER_DROPDOWN = "visualizer-dropdown";
         public const string SEED_FIELD = "seed-field";
         public const string GENERATE_BUTTON = "generate-button";
+        public const string SKIP_BUTTON = "skip-button";
         public const string CLEAR_BUTTON = "clear-button";
         public const string STATUS_LABEL = "status-label";
         public const string INFO_LABEL = "info-label";
@@ -27,6 +30,9 @@ namespace Assets.Scripts.Shared.Helpers
         public const string ZOOM_RESET_BUTTON = "zoom-reset-button";
         public const string ZOOM_FIT_BUTTON = "zoom-fit-button";
         public const string ZOOM_LABEL = "zoom-label";
+        public const string SETTINGS_TOGGLE_BUTTON = "settings-toggle-button";
+        public const string SETTINGS_PANEL = "settings-panel";
+        public const string SETTINGS_HIDDEN_CLASS = "settings-hidden";
 
         /// ---------------------------------------------------------------------
         /// Event Names
@@ -35,7 +41,9 @@ namespace Assets.Scripts.Shared.Helpers
         public const string NO_CONTROLLER_STATUS = "Error: No controller!";
         public const string MAZE_GENERATED_STATUS = "Maze Generated";
         public const string MAZE_CLEARED_STATUS = "Maze Cleared";
+        public const string MAZE_FAILED_STATUS = "Maze Generation Failed";
         public const string GENERATING_MAZE_STATUS = "Generating maze...";
+        public const string SKIP_STATUS = "Skipping...";
 
         /// ---------------------------------------------------------------------
         /// Event Info

@@ -26,27 +26,33 @@ namespace Assets.Scripts.Algorithms
 
         protected override void ExecuteAlgorithm(IMazeTopology topology)
         {
-            if (topology == null) return;
+            foreach (var _ in ExecuteAlgorithmSteps(topology)) { }
+        }
+
+        protected override IEnumerable<MazeStep> ExecuteAlgorithmSteps(IMazeTopology topology)
+        {
+            if (topology == null) yield break;
 
             CellBase current = topology.GetRandomCell(Random);
-            if (current == null) return;
+            if (current == null) yield break;
 
             current.Visited = true;
 
             while (true)
             {
-                // --- KILL phase: random walk until dead end ---
                 var unvisitedNeighbors = current.GetUnvisitedNeighbors().ToList();
                 if (unvisitedNeighbors.Count > 0)
                 {
                     var next = GetRandomElement(unvisitedNeighbors);
                     current.Link(next);
+                    next.Visited = true;
+
+                    yield return new MazeStep(current, next);
+
                     current = next;
-                    current.Visited = true;
                     continue;
                 }
 
-                // --- HUNT phase: find an unvisited cell with a visited neighbor ---
                 CellBase hunted = null;
                 CellBase visitedNeighbor = null;
 
@@ -54,7 +60,6 @@ namespace Assets.Scripts.Algorithms
                 {
                     if (cell == null || cell.Visited) continue;
 
-                    // Find any visited neighbor to connect to.
                     foreach (var n in cell.Neighbors)
                     {
                         if (n == null || !n.Visited) continue;
@@ -67,10 +72,13 @@ namespace Assets.Scripts.Algorithms
                 }
 
                 if (hunted == null)
-                    break; // No suitable unvisited cell remains; generation complete.
+                    break;
 
                 hunted.Link(visitedNeighbor);
                 hunted.Visited = true;
+
+                yield return new MazeStep(visitedNeighbor, hunted);
+
                 current = hunted;
             }
         }

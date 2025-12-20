@@ -5,6 +5,7 @@ using Assets.Scripts.Controllers;
 using Assets.Scripts.Shared.Enums;
 using Assets.Scripts.Visualization;
 using Assets.Scripts.Shared.Helpers;
+using System;
 
 namespace Assets.Scripts.UI
 {
@@ -27,6 +28,15 @@ namespace Assets.Scripts.UI
         [SerializeField] private float maxZoom = 10.0f;
         [SerializeField] private float zoomStep = 0.25f;
 
+        [Header("Generation Animation (Vector)")]
+        [Tooltip("How many carve steps to apply per second (vector animation speed).")]
+        [SerializeField] private int vectorStepsPerSecondDefault = 100;
+
+        [SerializeField] private int vectorMaxStepsPerFrame = 5000;
+
+        [Tooltip("How often the vector view redraws during generation (lower = faster on large mazes).")]
+        [SerializeField] private float vectorRenderUpdatesPerSecond = 20f;
+
         #endregion
 
         #region Private Fields
@@ -35,11 +45,14 @@ namespace Assets.Scripts.UI
         private IntegerField widthField;
         private IntegerField heightField;
         private SliderInt sizeSlider;
+        private SliderInt speedSlider;
+        private Label speedValueLabel;
         private DropdownField algorithmDropdown;
         private DropdownField topologyDropdown;
         private DropdownField visualizerDropdown;
         private IntegerField seedField;
         private Button generateButton;
+        private Button skipButton;
         private Button clearButton;
         private Label statusLabel;
         private Label infoLabel;
@@ -59,7 +72,10 @@ namespace Assets.Scripts.UI
         private Button zoomResetButton;
         private Button zoomFitButton;
         private Label zoomLabel;
+        private Button settingsToggleButton;
         private float currentZoom = 1.0f;
+
+        private int vectorStepsPerSecond;
 
         private List<string> algorithmOptions;
         private List<AlgorithmType> algorithmTypeOptions;
@@ -67,6 +83,12 @@ namespace Assets.Scripts.UI
         private List<string> visualizerOptions;
 
         private int currentVisualizerIndex = 0;
+
+        private bool settingsVisible = true;
+        private Rect lastSafeArea;
+        private Vector2Int lastScreenSize;
+
+        private float lastVectorRenderTime;
 
         #endregion
 
@@ -82,6 +104,15 @@ namespace Assets.Scripts.UI
 
             root = uiDocument.rootVisualElement;
             root.schedule.Execute(SetupUI).StartingIn(0);
+        }
+
+        private void Update()
+        {
+            if (root == null) return;
+
+            // Keep safe area padding up-to-date (rotation, notch, etc.)
+            if (Screen.safeArea != lastSafeArea || Screen.width != lastScreenSize.x || Screen.height != lastScreenSize.y)
+                ApplySafeAreaPadding();
         }
 
         private void OnDisable()
@@ -102,30 +133,18 @@ namespace Assets.Scripts.UI
             RegisterCallbacks();
             SetDefaultValues();
 
-            if (generateOnStart)
-            {
-                GenerateMaze();
-            }
+            ApplySafeAreaPadding();
+
+            if (generateOnStart) GenerateMaze();
         }
 
         private void InitializeVisualizers()
         {
-            // Get or create all visualizers
-            vectorVisualizer = mazeController.GetComponent<VectorMazeVisualizer>();
-            if (vectorVisualizer == null)
-                vectorVisualizer = mazeController.gameObject.AddComponent<VectorMazeVisualizer>();
-
-            textureVisualizer = mazeController.GetComponent<TextureMazeVisualizer>();
-            if (textureVisualizer == null)
-                textureVisualizer = mazeController.gameObject.AddComponent<TextureMazeVisualizer>();
-
-            isometricVisualizer = mazeController.GetComponent<IsometricMazeVisualizer>();
-            if (isometricVisualizer == null)
-                isometricVisualizer = mazeController.gameObject.AddComponent<IsometricMazeVisualizer>();
-
-            mesh3DVisualizer = mazeController.GetComponent<Mesh3DMazeVisualizer>();
-            if (mesh3DVisualizer == null)
-                mesh3DVisualizer = mazeController.gameObject.AddComponent<Mesh3DMazeVisualizer>();
+            // Use cached visualizers from MazeController (already initialized in Awake)
+            vectorVisualizer = mazeController.VectorVisualizer;
+            textureVisualizer = mazeController.TextureVisualizer;
+            isometricVisualizer = mazeController.IsometricVisualizer;
+            mesh3DVisualizer = mazeController.Mesh3DVisualizer;
         }
 
         private void QueryUIElements()
@@ -133,11 +152,14 @@ namespace Assets.Scripts.UI
             widthField = root.Q<IntegerField>(Strings.WIDTH_FIELD);
             heightField = root.Q<IntegerField>(Strings.HEIGHT_FIELD);
             sizeSlider = root.Q<SliderInt>(Strings.SIZE_SLIDER);
+            speedSlider = root.Q<SliderInt>(Strings.SPEED_SLIDER);
+            speedValueLabel = root.Q<Label>(Strings.SPEED_VALUE_LABEL);
             algorithmDropdown = root.Q<DropdownField>(Strings.ALGORITHM_DROPDOWN);
             topologyDropdown = root.Q<DropdownField>(Strings.TOPOLOGY_DROPDOWN);
             visualizerDropdown = root.Q<DropdownField>(Strings.VISUALIZER_DROPDOWN);
             seedField = root.Q<IntegerField>(Strings.SEED_FIELD);
             generateButton = root.Q<Button>(Strings.GENERATE_BUTTON);
+            skipButton = root.Q<Button>(Strings.SKIP_BUTTON);
             clearButton = root.Q<Button>(Strings.CLEAR_BUTTON);
             statusLabel = root.Q<Label>(Strings.STATUS_LABEL);
             infoLabel = root.Q<Label>(Strings.INFO_LABEL);
@@ -149,6 +171,7 @@ namespace Assets.Scripts.UI
             zoomResetButton = root.Q<Button>(Strings.ZOOM_RESET_BUTTON);
             zoomFitButton = root.Q<Button>(Strings.ZOOM_FIT_BUTTON);
             zoomLabel = root.Q<Label>(Strings.ZOOM_LABEL);
+            settingsToggleButton = root.Q<Button>(Strings.SETTINGS_TOGGLE_BUTTON);
         }
 
         private void SetupMazeDisplay()
@@ -163,10 +186,7 @@ namespace Assets.Scripts.UI
             mazeVisualElement.style.minWidth = 100;
             mazeVisualElement.style.minHeight = 100;
 
-            textureElement = new();
-            {
-                name = "maze-texture";
-            };
+            textureElement = new() { name = "maze-texture" };
             textureElement.style.flexGrow = 0;
             textureElement.style.flexShrink = 0;
 
@@ -213,11 +233,13 @@ namespace Assets.Scripts.UI
         private void RegisterCallbacks()
         {
             generateButton?.RegisterCallback<ClickEvent>(OnGenerateClicked);
+            skipButton?.RegisterCallback<ClickEvent>(OnSkipClicked);
             clearButton?.RegisterCallback<ClickEvent>(OnClearClicked);
             widthField?.RegisterValueChangedCallback(OnWidthChanged);
             heightField?.RegisterValueChangedCallback(OnHeightChanged);
             seedField?.RegisterValueChangedCallback(OnSeedChanged);
             sizeSlider?.RegisterValueChangedCallback(OnSizeSliderChanged);
+            speedSlider?.RegisterValueChangedCallback(OnSpeedChanged);
             algorithmDropdown?.RegisterValueChangedCallback(OnAlgorithmChanged);
             topologyDropdown?.RegisterValueChangedCallback(OnTopologyChanged);
             visualizerDropdown?.RegisterValueChangedCallback(OnVisualizerChanged);
@@ -227,17 +249,21 @@ namespace Assets.Scripts.UI
             zoomResetButton?.RegisterCallback<ClickEvent>(OnZoomResetClicked);
             zoomFitButton?.RegisterCallback<ClickEvent>(OnZoomFitClicked);
 
+            settingsToggleButton?.RegisterCallback<ClickEvent>(OnToggleSettingsClicked);
+
             mazeScrollView?.RegisterCallback<WheelEvent>(OnMouseWheel);
         }
 
         private void UnregisterCallbacks()
         {
             generateButton?.UnregisterCallback<ClickEvent>(OnGenerateClicked);
+            skipButton?.UnregisterCallback<ClickEvent>(OnSkipClicked);
             clearButton?.UnregisterCallback<ClickEvent>(OnClearClicked);
             widthField?.UnregisterValueChangedCallback(OnWidthChanged);
             heightField?.UnregisterValueChangedCallback(OnHeightChanged);
             seedField?.UnregisterValueChangedCallback(OnSeedChanged);
             sizeSlider?.UnregisterValueChangedCallback(OnSizeSliderChanged);
+            speedSlider?.UnregisterValueChangedCallback(OnSpeedChanged);
             algorithmDropdown?.UnregisterValueChangedCallback(OnAlgorithmChanged);
             topologyDropdown?.UnregisterValueChangedCallback(OnTopologyChanged);
             visualizerDropdown?.UnregisterValueChangedCallback(OnVisualizerChanged);
@@ -246,6 +272,8 @@ namespace Assets.Scripts.UI
             zoomOutButton?.UnregisterCallback<ClickEvent>(OnZoomOutClicked);
             zoomResetButton?.UnregisterCallback<ClickEvent>(OnZoomResetClicked);
             zoomFitButton?.UnregisterCallback<ClickEvent>(OnZoomFitClicked);
+
+            settingsToggleButton?.UnregisterCallback<ClickEvent>(OnToggleSettingsClicked);
 
             mazeScrollView?.UnregisterCallback<WheelEvent>(OnMouseWheel);
         }
@@ -260,6 +288,22 @@ namespace Assets.Scripts.UI
             if (sizeSlider != null) sizeSlider.value = settings.Width;
             if (seedField != null) seedField.value = settings.Seed;
 
+            if (speedSlider != null)
+            {
+                speedSlider.value = vectorStepsPerSecondDefault;
+                vectorStepsPerSecond = speedSlider.value;
+            }
+            else
+            {
+                vectorStepsPerSecond = vectorStepsPerSecondDefault;
+            }
+
+            UpdateSpeedLabel();
+
+            skipButton?.SetEnabled(false);
+
+            SetSettingsVisible(true, animate: false);
+
             UpdateZoomLabel();
             UpdateStatus(Strings.READY_STATUS);
         }
@@ -269,6 +313,15 @@ namespace Assets.Scripts.UI
         #region Event Handlers
 
         private void OnGenerateClicked(ClickEvent evt) => GenerateMaze();
+
+        private void OnSkipClicked(ClickEvent evt)
+        {
+            if (mazeController == null) return;
+            if (!mazeController.IsGenerating) return;
+
+            UpdateStatus(Strings.SKIP_STATUS);
+            mazeController.RequestSkipGeneration();
+        }
 
         private void OnClearClicked(ClickEvent evt) => ClearMaze();
 
@@ -286,18 +339,54 @@ namespace Assets.Scripts.UI
 
         private void OnZoomFitClicked(ClickEvent evt) => FitToView();
 
+        private void OnToggleSettingsClicked(ClickEvent evt)
+        {
+            SetSettingsVisible(!settingsVisible, animate: true);
+        }
+
+        private void SetSettingsVisible(bool visible, bool animate)
+        {
+            settingsVisible = visible;
+
+            // If we don't want animation (e.g., first layout), temporarily disable transitions.
+            if (!animate && root != null) root.style.transitionDuration = new List<TimeValue> { new(0f) };
+            
+            root?.EnableInClassList(Strings.SETTINGS_HIDDEN_CLASS, !settingsVisible);
+            if (settingsToggleButton != null) settingsToggleButton.text = settingsVisible ? "Hide" : "Settings";
+
+            // Keep the maze the same visual size when toggling settings.
+            // (FitToView depends on available panel size and would change zoom.)
+            ApplyZoom();
+
+            // Restore default transitions if animation was disabled.
+            if (!animate && root != null) root.style.transitionDuration = StyleKeyword.Null;
+        }
+
+        private void ApplySafeAreaPadding()
+        {
+            lastSafeArea = Screen.safeArea;
+            lastScreenSize = new Vector2Int(Screen.width, Screen.height);
+
+            float left = lastSafeArea.x;
+            float bottom = lastSafeArea.y;
+            float right = Mathf.Max(0f, Screen.width - (lastSafeArea.x + lastSafeArea.width));
+            float top = Mathf.Max(0f, Screen.height - (lastSafeArea.y + lastSafeArea.height));
+
+            // Apply padding to root so UI stays within the safe area.
+            root.style.paddingLeft = left;
+            root.style.paddingRight = right;
+            root.style.paddingTop = top;
+            root.style.paddingBottom = bottom;
+        }
+
         private void OnWidthChanged(ChangeEvent<int> evt)
         {
             int val = Mathf.Clamp(evt.newValue, 10, 250);
             mazeController.SetWidth(val);
-            if (sizeSlider != null && sizeSlider.value != val)
-                sizeSlider.SetValueWithoutNotify(val);
+            if (sizeSlider != null && sizeSlider.value != val) sizeSlider.SetValueWithoutNotify(val);
         }
 
-        private void OnHeightChanged(ChangeEvent<int> evt)
-        {
-            mazeController.SetHeight(Mathf.Clamp(evt.newValue, 10, 250));
-        }
+        private void OnHeightChanged(ChangeEvent<int> evt) => mazeController.SetHeight(Mathf.Clamp(evt.newValue, 10, 250));
 
         private void OnSizeSliderChanged(ChangeEvent<int> evt)
         {
@@ -307,11 +396,23 @@ namespace Assets.Scripts.UI
             heightField?.SetValueWithoutNotify(evt.newValue);
         }
 
+        private void OnSpeedChanged(ChangeEvent<int> evt)
+        {
+            vectorStepsPerSecond = Mathf.Max(1, evt.newValue);
+            UpdateSpeedLabel();
+        }
+
+        private void UpdateSpeedLabel()
+        {
+            if (speedValueLabel == null) return;
+            speedValueLabel.text = $"{Mathf.Max(1, vectorStepsPerSecond)} steps/s";
+        }
+
         private void OnAlgorithmChanged(ChangeEvent<string> evt)
         {
             int index = algorithmOptions.IndexOf(evt.newValue);
-            if (index >= 0 && index < algorithmTypeOptions.Count)
-                mazeController.SetAlgorithmType(algorithmTypeOptions[index]);
+
+            if (index >= 0 && index < algorithmTypeOptions.Count) mazeController.SetAlgorithmType(algorithmTypeOptions[index]);
         }
 
         private void OnTopologyChanged(ChangeEvent<string> evt)
@@ -336,10 +437,7 @@ namespace Assets.Scripts.UI
             if (index >= 0)
             {
                 currentVisualizerIndex = index;
-                if (mazeController.CurrentTopology != null)
-                {
-                    VisualizeCurrentMaze();
-                }
+                if (mazeController.CurrentTopology != null) VisualizeCurrentMaze();
             }
         }
 
@@ -394,11 +492,7 @@ namespace Assets.Scripts.UI
 
         private void ShowTextureView(Texture2D texture)
         {
-            if (texture == null)
-            {
-                Debug.LogWarning("[UIController] Texture is null!");
-                return;
-            }
+            if (texture == null) { Debug.LogWarning("[UIController] Texture is null!"); return; }
 
             mazeContainer.Clear();
             mazeContainer.Add(textureElement);
@@ -438,9 +532,9 @@ namespace Assets.Scripts.UI
             {
                 Texture2D texture = currentVisualizerIndex switch
                 {
-                    1 => textureVisualizer?.MazeTexture,
-                    2 => isometricVisualizer?.Texture,
-                    3 => mesh3DVisualizer?.Texture,
+                    1 => textureVisualizer != null ? textureVisualizer.MazeTexture : null,
+                    2 => isometricVisualizer != null ? isometricVisualizer.Texture : null,
+                    3 => mesh3DVisualizer != null ? mesh3DVisualizer.Texture : null,
                     _ => null
                 };
 
@@ -472,9 +566,9 @@ namespace Assets.Scripts.UI
             {
                 Texture2D texture = currentVisualizerIndex switch
                 {
-                    1 => textureVisualizer?.MazeTexture,
-                    2 => isometricVisualizer?.Texture,
-                    3 => mesh3DVisualizer?.Texture,
+                    1 => textureVisualizer != null ? textureVisualizer.MazeTexture : null,
+                    2 => isometricVisualizer != null ? isometricVisualizer.Texture : null,
+                    3 => mesh3DVisualizer != null ? mesh3DVisualizer.Texture : null,
                     _ => null
                 };
 
@@ -491,11 +585,7 @@ namespace Assets.Scripts.UI
             SetZoom(fitZoom);
         }
 
-        private void UpdateZoomLabel()
-        {
-            if (zoomLabel != null)
-                zoomLabel.text = $"{Mathf.RoundToInt(currentZoom * 100)}%";
-        }
+        private void UpdateZoomLabel() { if (zoomLabel != null) zoomLabel.text = $"{Mathf.RoundToInt(currentZoom * 100)}%"; }
 
         #endregion
 
@@ -505,28 +595,92 @@ namespace Assets.Scripts.UI
         {
             if (mazeController == null) return;
 
-            UpdateStatus(Strings.GENERATING_MAZE_STATUS);
-
-            if (!mazeController.GenerateMaze())
+            // If an animated generation is in progress, treat Generate as a request to skip.
+            if (mazeController.IsGenerating)
             {
-                UpdateStatus("Generation failed!");
+                UpdateStatus(Strings.SKIP_STATUS);
+                mazeController.RequestSkipGeneration();
                 return;
             }
 
+            UpdateStatus(Strings.GENERATING_MAZE_STATUS);
+
+            // Step-by-step animation is vector-only for now.
+            if (currentVisualizerIndex == 0)
+            {
+                skipButton?.SetEnabled(true);
+                ShowVectorView();
+
+                int maxStepsPerFrame = Mathf.Max(1, vectorMaxStepsPerFrame);
+                float stepsPerSecond = Mathf.Max(1f, vectorStepsPerSecond);
+
+                bool fitted = false;
+                lastVectorRenderTime = -999f;
+                bool started = mazeController.StartGenerateMazeStepwiseSpeed(
+                    stepsPerSecond: stepsPerSecond,
+                    maxStepsPerFrame: maxStepsPerFrame,
+                    onProgress: () =>
+                    {
+                        var topology = mazeController.CurrentTopology;
+                        if (topology == null) return;
+
+                        float updatesPerSecond = Mathf.Max(1f, vectorRenderUpdatesPerSecond);
+                        float minInterval = 1f / updatesPerSecond;
+
+                        if (Time.unscaledTime - lastVectorRenderTime < minInterval)
+                            return;
+
+                        lastVectorRenderTime = Time.unscaledTime;
+
+                        vectorVisualizer.Visualize(topology);
+                        ApplyZoom();
+                        mazeVisualElement.MarkDirtyRepaint();
+
+                        if (!fitted)
+                        {
+                            fitted = true;
+                            FitToView();
+                        }
+                    },
+                    onComplete: () =>
+                    {
+                        skipButton?.SetEnabled(false);
+
+                        // Final render + UI info
+                        VisualizeCurrentMaze();
+
+                        var settings = mazeController.Settings;
+                        UpdateInfo($"{settings.Width} x {settings.Height} | {mazeController.CurrentTopologyType} | {mazeController.CurrentAlgorithmType}");
+                        UpdateStatus(Strings.MAZE_GENERATED_STATUS);
+                    }
+                );
+
+                if (!started)
+                {
+                    skipButton?.SetEnabled(false);
+                    UpdateStatus(Strings.MAZE_FAILED_STATUS);
+                }
+
+                return;
+            }
+
+            // Non-vector modes generate instantly.
+            if (!mazeController.GenerateMaze()) { UpdateStatus(Strings.MAZE_FAILED_STATUS); return; }
+
             VisualizeCurrentMaze();
 
-            var settings = mazeController.Settings;
-            UpdateInfo($"{settings.Width} x {settings.Height} | {mazeController.CurrentTopologyType} | {mazeController.CurrentAlgorithmType}");
+            var doneSettings = mazeController.Settings;
+            UpdateInfo($"{doneSettings.Width} x {doneSettings.Height} | {mazeController.CurrentTopologyType} | {mazeController.CurrentAlgorithmType}");
             UpdateStatus(Strings.MAZE_GENERATED_STATUS);
         }
 
         private void ClearMaze()
         {
-            mazeController?.ClearMaze();
-            vectorVisualizer?.Clear();
-            textureVisualizer?.Clear();
-            isometricVisualizer?.Clear();
-            mesh3DVisualizer?.Clear();
+            if (mazeController != null) mazeController.ClearMaze();
+            if (vectorVisualizer != null) vectorVisualizer.Clear();
+            if (textureVisualizer != null) textureVisualizer.Clear();
+            if (isometricVisualizer != null) isometricVisualizer.Clear();
+            if (mesh3DVisualizer != null) mesh3DVisualizer.Clear();
 
             currentZoom = 1.0f;
             UpdateZoomLabel();
@@ -540,15 +694,8 @@ namespace Assets.Scripts.UI
 
         #region UI Helpers
 
-        private void UpdateStatus(string message)
-        {
-            if (statusLabel != null) statusLabel.text = message;
-        }
-
-        private void UpdateInfo(string message)
-        {
-            if (infoLabel != null) infoLabel.text = message;
-        }
+        private void UpdateStatus(string message) { if (statusLabel != null) statusLabel.text = message; }
+        private void UpdateInfo(string message) { if (infoLabel != null) infoLabel.text = message; }
 
         #endregion
     }

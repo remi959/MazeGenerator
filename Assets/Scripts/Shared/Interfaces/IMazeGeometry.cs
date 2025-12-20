@@ -69,10 +69,22 @@ namespace Assets.Scripts.Shared.Interfaces
     public struct FloorPolygon
     {
         public Vector3[] Vertices;
+        
+        /// <summary>
+        /// The cell ID this polygon belongs to (for highlighting during generation).
+        /// </summary>
+        public int CellId;
 
         public FloorPolygon(params Vector3[] vertices)
         {
             Vertices = vertices;
+            CellId = -1;
+        }
+        
+        public FloorPolygon(int cellId, params Vector3[] vertices)
+        {
+            Vertices = vertices;
+            CellId = cellId;
         }
 
         public int VertexCount => Vertices?.Length ?? 0;

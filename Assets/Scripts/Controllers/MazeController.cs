@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections;
 using System.Linq;
 using Assets.Scripts.Algorithms;
 using Assets.Scripts.Core;
@@ -48,6 +49,11 @@ namespace Assets.Scripts.Controllers
         private IMazeTopology currentTopology;
         private AlgorithmBase currentAlgorithm;
 
+        private Coroutine generationCoroutine;
+        private bool skipRequested;
+
+        public bool IsGenerating { get; private set; }
+
         // Cached visualizer references
         private VectorMazeVisualizer vectorVisualizer;
         private TextureMazeVisualizer textureVisualizer;
@@ -78,6 +84,26 @@ namespace Assets.Scripts.Controllers
         /// </summary>
         public IMazeTopology CurrentTopology => currentTopology;
 
+        /// <summary>
+        /// Cached VectorMazeVisualizer (available after Awake if ensureVisualizersOnAwake is true).
+        /// </summary>
+        public VectorMazeVisualizer VectorVisualizer => vectorVisualizer;
+
+        /// <summary>
+        /// Cached TextureMazeVisualizer (available after Awake if ensureVisualizersOnAwake is true).
+        /// </summary>
+        public TextureMazeVisualizer TextureVisualizer => textureVisualizer;
+
+        /// <summary>
+        /// Cached Mesh3DMazeVisualizer (available after Awake if ensureVisualizersOnAwake is true).
+        /// </summary>
+        public Mesh3DMazeVisualizer Mesh3DVisualizer => mesh3DVisualizer;
+
+        /// <summary>
+        /// Cached IsometricMazeVisualizer (available after Awake if ensureVisualizersOnAwake is true).
+        /// </summary>
+        public IsometricMazeVisualizer IsometricVisualizer => isometricVisualizer;
+
         #endregion
 
         #region Unity Lifecycle
@@ -87,10 +113,7 @@ namespace Assets.Scripts.Controllers
             InitializeTopologyFactories();
             InitializeAlgorithms();
 
-            if (ensureVisualizersOnAwake)
-            {
-                EnsureVisualizers();
-            }
+            if (ensureVisualizersOnAwake) EnsureVisualizers();
         }
 
         #endregion
@@ -122,6 +145,85 @@ namespace Assets.Scripts.Controllers
                       $"{topologyType} maze using {algorithmType}");
 
             return true;
+        }
+
+        /// <summary>
+        /// Starts step-wise generation suitable for visualization.
+        /// Intended for Vector visualization updates (caller decides how to render each batch).
+        /// </summary>
+        public bool StartGenerateMazeStepwise(int stepsPerFrame, System.Action onProgress, System.Action onComplete)
+        {
+            stepsPerFrame = Mathf.Max(1, stepsPerFrame);
+
+            if (!ValidateSettings()) return false;
+
+            if (generationCoroutine != null)
+            {
+                StopCoroutine(generationCoroutine);
+                generationCoroutine = null;
+            }
+
+            skipRequested = false;
+            IsGenerating = true;
+
+            currentTopology = CreateTopology();
+            if (currentTopology == null)
+            {
+                IsGenerating = false;
+                return false;
+            }
+
+            if (!algorithms.TryGetValue(algorithmType, out currentAlgorithm) || currentAlgorithm == null)
+            {
+                Debug.LogError($"[MazeController] No algorithm found: {algorithmType}");
+                IsGenerating = false;
+                return false;
+            }
+
+            generationCoroutine = StartCoroutine(GenerateMazeStepwiseCoroutine(stepsPerFrame, onProgress, onComplete));
+            return true;
+        }
+
+        /// <summary>
+        /// Starts step-wise generation at a user-controlled speed (steps per second).
+        /// </summary>
+        public bool StartGenerateMazeStepwiseSpeed(float stepsPerSecond, int maxStepsPerFrame, System.Action onProgress, System.Action onComplete)
+        {
+            stepsPerSecond = Mathf.Max(1f, stepsPerSecond);
+            maxStepsPerFrame = Mathf.Clamp(maxStepsPerFrame, 1, 1000000);
+
+            if (!ValidateSettings()) return false;
+
+            if (generationCoroutine != null)
+            {
+                StopCoroutine(generationCoroutine);
+                generationCoroutine = null;
+            }
+
+            skipRequested = false;
+            IsGenerating = true;
+
+            currentTopology = CreateTopology();
+            if (currentTopology == null)
+            {
+                IsGenerating = false;
+                return false;
+            }
+
+            if (!algorithms.TryGetValue(algorithmType, out currentAlgorithm) || currentAlgorithm == null)
+            {
+                Debug.LogError($"[MazeController] No algorithm found: {algorithmType}");
+                IsGenerating = false;
+                return false;
+            }
+
+            generationCoroutine = StartCoroutine(GenerateMazeStepwiseSpeedCoroutine(stepsPerSecond, maxStepsPerFrame, onProgress, onComplete));
+            return true;
+        }
+
+        public void RequestSkipGeneration()
+        {
+            skipRequested = true;
         }
 
         /// <summary>
@@ -268,6 +370,98 @@ namespace Assets.Scripts.Controllers
             }
 
             currentAlgorithm.Generate(currentTopology, settings);
+        }
+
+        private IEnumerator GenerateMazeStepwiseCoroutine(int stepsPerFrame, System.Action onProgress, System.Action onComplete)
+        {
+            var steps = currentAlgorithm.GenerateSteps(currentTopology, settings).GetEnumerator();
+
+            int stepsSinceLastProgress = 0;
+
+            while (true)
+            {
+                if (skipRequested)
+                {
+                    while (steps.MoveNext()) { }
+                    break;
+                }
+
+                int i = 0;
+                for (; i < stepsPerFrame; i++)
+                {
+                    if (!steps.MoveNext())
+                        break;
+                }
+
+                stepsSinceLastProgress += i;
+                if (stepsSinceLastProgress > 0)
+                {
+                    stepsSinceLastProgress = 0;
+                    onProgress?.Invoke();
+                }
+
+                if (i < stepsPerFrame)
+                    break; // completed
+
+                yield return null;
+            }
+
+            onProgress?.Invoke();
+
+            IsGenerating = false;
+            skipRequested = false;
+
+            if (generationCoroutine != null) generationCoroutine = null;
+
+            onComplete?.Invoke();
+        }
+
+        private IEnumerator GenerateMazeStepwiseSpeedCoroutine(float stepsPerSecond, int maxStepsPerFrame, System.Action onProgress, System.Action onComplete)
+        {
+            var steps = currentAlgorithm.GenerateSteps(currentTopology, settings).GetEnumerator();
+
+            float stepBudget = 0f;
+
+            while (true)
+            {
+                if (skipRequested)
+                {
+                    while (steps.MoveNext()) { }
+                    break;
+                }
+
+                stepBudget += stepsPerSecond * Time.deltaTime;
+                int stepsThisFrame = Mathf.Min(maxStepsPerFrame, Mathf.FloorToInt(stepBudget));
+
+                if (stepsThisFrame > 0)
+                {
+                    stepBudget -= stepsThisFrame;
+
+                    int i = 0;
+                    for (; i < stepsThisFrame; i++)
+                    {
+                        if (!steps.MoveNext())
+                            break;
+                    }
+
+                    if (i > 0)
+                        onProgress?.Invoke();
+
+                    if (i < stepsThisFrame)
+                        break; // completed
+                }
+
+                yield return null;
+            }
+
+            onProgress?.Invoke();
+
+            IsGenerating = false;
+            skipRequested = false;
+
+            if (generationCoroutine != null) generationCoroutine = null;
+
+            onComplete?.Invoke();
         }
 
         /// <summary>

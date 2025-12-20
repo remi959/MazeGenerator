@@ -12,6 +12,12 @@ namespace Assets.Scripts.Visualization
     {
         private const float COS_30 = 0.8660254f;
         private const float SIN_30 = 0.5f;
+        
+        /// <summary>
+        /// Threshold ratio for determining wall color based on edge direction.
+        /// If one axis is this much larger than the other, use the dominant axis color.
+        /// </summary>
+        private const float WALL_DIRECTION_THRESHOLD = 1.2f;
 
         #region Serialized Fields
 
@@ -186,8 +192,8 @@ namespace Assets.Scripts.Visualization
             // Matches your previous rectangular mapping:
             // - X-aligned edges => leftColor
             // - Z-aligned edges => rightColor
-            if (ax > az * 1.2f) return leftColor;
-            if (az > ax * 1.2f) return rightColor;
+            if (ax > az * WALL_DIRECTION_THRESHOLD) return leftColor;
+            if (az > ax * WALL_DIRECTION_THRESHOLD) return rightColor;
 
             return Color.Lerp(leftColor, rightColor, 0.5f);
         }
