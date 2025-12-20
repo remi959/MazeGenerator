@@ -1,0 +1,72 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" xsi="http://www.w3.org/2001/XMLSchema-instance" engine="UnityEngine.UIElements" editor="UnityEditor.UIElements" noNamespaceSchemaLocation="../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI/USS/MazeGeneratorUI.uss?fileID=7433441132597879392&amp;guid=3cfb622c23498c045a18ec7cd6f037c5&amp;type=3#MazeGeneratorUI"/>
+    <ui:VisualElement name="root" class="root">
+        <ui:VisualElement name="control-panel" class="control-panel">
+            <ui:Label text="Maze Generator" name="title" class="title"/>
+            <ui:VisualElement class="divider"/>
+
+            <ui:Label text="Size Settings" class="section-header"/>
+            <ui:VisualElement class="input-row">
+                <ui:Label text="Width" class="input-label"/>
+                <ui:IntegerField name="width-field" value="20" class="input-field"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="input-row">
+                <ui:Label text="Height" class="input-label"/>
+                <ui:IntegerField name="height-field" value="20" class="input-field"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="input-row">
+                <ui:Label text="Quick Size" class="input-label"/>
+                <ui:SliderInt name="size-slider" low-value="10" high-value="250" value="20" class="size-slider"/>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="divider"/>
+
+            <ui:Label text="Generation Settings" class="section-header"/>
+            <ui:VisualElement class="input-row">
+                <ui:Label text="Algorithm" class="input-label"/>
+                <ui:DropdownField name="algorithm-dropdown" class="dropdown-field"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="input-row">
+                <ui:Label text="Shape" class="input-label"/>
+                <ui:DropdownField name="topology-dropdown" class="dropdown-field"/>
+            </ui:VisualElement>
+            <ui:VisualElement class="input-row">
+                <ui:Label text="Seed" class="input-label"/>
+                <ui:IntegerField name="seed-field" value="-1" class="input-field"/>
+            </ui:VisualElement>
+            <ui:Label text="(-1 = random)" class="hint-text"/>
+
+            <ui:VisualElement class="divider"/>
+
+            <ui:Label text="Visualization" class="section-header"/>
+            <ui:VisualElement class="input-row">
+                <ui:Label text="Style" class="input-label"/>
+                <ui:DropdownField name="visualizer-dropdown" class="dropdown-field"/>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="spacer"/>
+
+            <ui:Button name="generate-button" text="Generate Maze" class="generate-button"/>
+            <ui:Button name="clear-button" text="Clear" class="clear-button"/>
+            <ui:Label name="status-label" text="Ready" class="status-label"/>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="display-panel" class="display-panel">
+            <ui:VisualElement name="zoom-controls" class="zoom-controls">
+                <ui:Button name="zoom-out-button" text="-" class="zoom-button"/>
+                <ui:Label name="zoom-label" text="100%" class="zoom-label"/>
+                <ui:Button name="zoom-in-button" text="+" class="zoom-button"/>
+                <ui:Button name="zoom-reset-button" text="Reset" class="zoom-reset-button"/>
+                <ui:Button name="zoom-fit-button" text="Fit" class="zoom-reset-button"/>
+            </ui:VisualElement>
+
+            <ui:ScrollView name="maze-scroll-view" mode="VerticalAndHorizontal" class="maze-scroll-view">
+                <ui:VisualElement name="maze-container" class="maze-container"/>
+            </ui:ScrollView>
+
+            <ui:VisualElement name="info-bar" class="info-bar">
+                <ui:Label name="info-label" text="No maze generated" class="info-label"/>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

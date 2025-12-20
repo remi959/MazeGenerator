@@ -1,0 +1,457 @@
+/* ===========================================
+   Maze Generator - UI Toolkit Stylesheet
+   With zoom controls and scroll view
+   =========================================== */
+
+/* ----- Root & Layout ----- */
+
+.root {
+    flex-direction: row;
+    flex-grow: 1;
+    background-color: rgb(40, 40, 40);
+}
+
+/* ----- Control Panel (Left Side) ----- */
+
+.control-panel {
+    width: 300px;
+    min-width: 280px;
+    max-width: 350px;
+    background-color: rgb(50, 50, 50);
+    padding: 15px;
+    border-right-width: 2px;
+    border-right-color: rgb(30, 30, 30);
+}
+
+.title {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-center;
+    margin-bottom: 10px;
+}
+
+.section-header {
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: rgb(200, 200, 200);
+    margin-top: 10px;
+    margin-bottom: 8px;
+}
+
+.divider {
+    height: 1px;
+    background-color: rgb(80, 80, 80);
+    margin-top: 10px;
+    margin-bottom: 10px;
+}
+
+/* ----- Input Rows ----- */
+
+.input-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.input-label {
+    width: 80px;
+    min-width: 80px;
+    color: rgb(200, 200, 200);
+    font-size: 12px;
+}
+
+/* ----- Integer/Text Input Field ----- */
+
+.input-field {
+    flex-grow: 1;
+    height: 32px;
+    min-height: 32px;
+    background-color: rgb(60, 60, 60);
+    border-color: rgb(80, 80, 80);
+    border-width: 1px;
+    border-radius: 4px;
+}
+
+.input-field:hover {
+    border-color: rgb(100, 100, 100);
+}
+
+.input-field:focus {
+    border-color: rgb(80, 160, 255);
+}
+
+.input-field > .unity-base-field__input {
+    background-color: rgb(60, 60, 60);
+    border-width: 0;
+    border-radius: 4px;
+    padding: 4px 8px;
+    margin: 0;
+}
+
+.input-field .unity-text-element {
+    color: rgb(255, 255, 255);
+    font-size: 12px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+}
+
+.input-field #unity-text-input {
+    background-color: transparent;
+    border-width: 0;
+    padding: 4px 8px;
+    margin: 0;
+    color: rgb(255, 255, 255);
+}
+
+.input-field > .unity-base-field__label {
+    display: none;
+}
+
+/* ----- Dropdown ----- */
+
+.dropdown-field {
+    flex-grow: 1;
+    height: 32px;
+    min-height: 32px;
+    background-color: rgb(60, 60, 60);
+    border-color: rgb(80, 80, 80);
+    border-width: 1px;
+    border-radius: 4px;
+}
+
+.dropdown-field:hover {
+    border-color: rgb(100, 100, 100);
+}
+
+.dropdown-field > .unity-base-field__input {
+    background-color: rgb(60, 60, 60);
+    border-width: 0;
+    border-radius: 4px;
+    padding: 0;
+    margin: 0;
+}
+
+.dropdown-field .unity-base-popup-field__input {
+    background-color: rgb(60, 60, 60);
+    border-radius: 4px;
+    padding: 4px 8px;
+    margin: 0;
+}
+
+.dropdown-field .unity-text-element {
+    color: rgb(255, 255, 255);
+    font-size: 12px;
+    -unity-text-align: middle-left;
+    margin: 0;
+    padding: 0;
+}
+
+.dropdown-field .unity-base-popup-field__arrow {
+    -unity-background-image-tint-color: rgb(200, 200, 200);
+    width: 12px;
+    height: 12px;
+    margin-right: 4px;
+}
+
+.dropdown-field > .unity-base-field__label {
+    display: none;
+}
+
+/* ----- Slider ----- */
+
+.size-slider {
+    flex-grow: 1;
+    height: 32px;
+    min-height: 32px;
+}
+
+.size-slider > .unity-base-field__label {
+    display: none;
+}
+
+.size-slider .unity-base-slider__dragger {
+    background-color: rgb(80, 160, 255);
+    border-radius: 6px;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+}
+
+.size-slider .unity-base-slider__tracker {
+    background-color: rgb(80, 80, 80);
+    border-radius: 3px;
+    height: 6px;
+}
+
+.size-slider .unity-base-slider__text-field {
+    min-width: 50px;
+    background-color: rgb(60, 60, 60);
+    border-radius: 4px;
+    margin-left: 8px;
+}
+
+.size-slider .unity-text-element {
+    color: rgb(255, 255, 255);
+    font-size: 12px;
+    -unity-text-align: middle-center;
+}
+
+/* ----- Buttons ----- */
+
+.generate-button {
+    height: 45px;
+    margin-top: 15px;
+    background-color: rgb(60, 140, 60);
+    border-width: 0;
+    border-radius: 6px;
+    color: rgb(255, 255, 255);
+    font-size: 16px;
+    -unity-font-style: bold;
+    transition-duration: 0.15s;
+}
+
+.generate-button:hover {
+    background-color: rgb(80, 170, 80);
+    scale: 1.02;
+}
+
+.generate-button:active {
+    background-color: rgb(50, 120, 50);
+    scale: 0.98;
+}
+
+.clear-button {
+    height: 32px;
+    margin-top: 8px;
+    background-color: rgb(80, 80, 80);
+    border-width: 0;
+    border-radius: 4px;
+    color: rgb(200, 200, 200);
+    font-size: 12px;
+    transition-duration: 0.15s;
+}
+
+.clear-button:hover {
+    background-color: rgb(100, 100, 100);
+}
+
+.clear-button:active {
+    background-color: rgb(60, 60, 60);
+}
+
+/* ----- Helper Text ----- */
+
+.hint-text {
+    font-size: 10px;
+    color: rgb(120, 120, 120);
+    -unity-font-style: italic;
+    margin-left: 80px;
+    margin-top: -4px;
+}
+
+.status-label {
+    font-size: 11px;
+    color: rgb(150, 150, 150);
+    -unity-text-align: middle-center;
+    margin-top: 10px;
+}
+
+/* ----- Spacer ----- */
+
+.spacer {
+    flex-grow: 1;
+}
+
+/* ----- Display Panel (Right Side) ----- */
+
+.display-panel {
+    flex-grow: 1;
+    flex-direction: column;
+    padding: 15px;
+}
+
+/* ----- Zoom Controls ----- */
+
+.zoom-controls {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    margin-bottom: 10px;
+    background-color: rgb(50, 50, 50);
+    border-radius: 6px;
+    padding: 5px 10px;
+}
+
+.zoom-button {
+    width: 36px;
+    height: 30px;
+    margin: 0 4px;
+    background-color: rgb(70, 70, 70);
+    border-width: 0;
+    border-radius: 4px;
+    color: rgb(255, 255, 255);
+    font-size: 18px;
+    -unity-font-style: bold;
+}
+
+.zoom-button:hover {
+    background-color: rgb(90, 90, 90);
+}
+
+.zoom-button:active {
+    background-color: rgb(60, 60, 60);
+}
+
+.zoom-label {
+    min-width: 60px;
+    color: rgb(200, 200, 200);
+    font-size: 14px;
+    -unity-text-align: middle-center;
+    margin: 0 10px;
+}
+
+.zoom-reset-button {
+    height: 30px;
+    margin: 0 4px;
+    padding: 0 12px;
+    background-color: rgb(70, 70, 70);
+    border-width: 0;
+    border-radius: 4px;
+    color: rgb(200, 200, 200);
+    font-size: 12px;
+}
+
+.zoom-reset-button:hover {
+    background-color: rgb(90, 90, 90);
+}
+
+.zoom-reset-button:active {
+    background-color: rgb(60, 60, 60);
+}
+
+/* ----- Maze Scroll View ----- */
+
+.maze-scroll-view {
+    flex-grow: 1;
+    background-color: rgb(30, 30, 30);
+    border-radius: 8px;
+    border-width: 2px;
+    border-color: rgb(60, 60, 60);
+}
+
+.maze-scroll-view #unity-content-container {
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+/* Scrollbar styling */
+.maze-scroll-view .unity-scroller--vertical {
+    width: 12px;
+}
+
+.maze-scroll-view .unity-scroller--horizontal {
+    height: 12px;
+}
+
+.maze-scroll-view .unity-base-slider__dragger {
+    background-color: rgb(80, 80, 80);
+    border-radius: 4px;
+}
+
+.maze-scroll-view .unity-base-slider__dragger:hover {
+    background-color: rgb(100, 100, 100);
+}
+
+.maze-scroll-view .unity-base-slider__tracker {
+    background-color: rgb(50, 50, 50);
+}
+
+.maze-container {
+    align-items: center;
+    justify-content: center;
+}
+
+.maze-image {
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* ----- Info Bar ----- */
+
+.info-bar {
+    height: 30px;
+    margin-top: 10px;
+    background-color: rgb(50, 50, 50);
+    border-radius: 4px;
+    align-items: center;
+    justify-content: center;
+}
+
+.info-label {
+    font-size: 12px;
+    color: rgb(150, 150, 150);
+}
+
+/* ===========================================
+   Dropdown Popup Menu Styling
+   =========================================== */
+
+.unity-base-dropdown__container-outer {
+    background-color: rgb(50, 50, 50);
+    border-color: rgb(80, 80, 80);
+    border-width: 1px;
+    border-radius: 4px;
+}
+
+.unity-base-dropdown__container-inner {
+    background-color: rgb(50, 50, 50);
+}
+
+.unity-base-dropdown__item {
+    background-color: rgb(50, 50, 50);
+    color: rgb(200, 200, 200);
+    padding: 6px 10px;
+}
+
+.unity-base-dropdown__item:hover {
+    background-color: rgb(70, 70, 70);
+    color: rgb(255, 255, 255);
+}
+
+.unity-base-dropdown__item:checked {
+    background-color: rgb(60, 120, 60);
+    color: rgb(255, 255, 255);
+}
+
+.unity-base-dropdown__checkmark {
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+}
+
+.unity-base-dropdown__label {
+    color: rgb(200, 200, 200);
+}
+
+/* ===========================================
+   Responsive Adjustments
+   =========================================== */
+
+@media (max-width: 600px) {
+    .root {
+        flex-direction: column;
+    }
+    
+    .control-panel {
+        width: auto;
+        max-width: none;
+        border-right-width: 0;
+        border-bottom-width: 2px;
+        border-bottom-color: rgb(30, 30, 30);
+    }
+    
+    .display-panel {
+        min-height: 300px;
+    }
+}
