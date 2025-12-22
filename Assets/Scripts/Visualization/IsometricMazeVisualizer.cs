@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Assets.Scripts.Shared.Helpers;
 using Assets.Scripts.Shared.Interfaces;
 using UnityEngine;
 
@@ -10,9 +11,6 @@ namespace Assets.Scripts.Visualization
     /// </summary>
     public class IsometricMazeVisualizer : MonoBehaviour, IMazeVisualizer
     {
-        private const float COS_30 = 0.8660254f;
-        private const float SIN_30 = 0.5f;
-        
         /// <summary>
         /// Threshold ratio for determining wall color based on edge direction.
         /// If one axis is this much larger than the other, use the dominant axis color.
@@ -33,16 +31,16 @@ namespace Assets.Scripts.Visualization
 
         [Header("Colors")]
         [Tooltip("Color for X-aligned walls (shaded)")]
-        [SerializeField] private Color leftColor = new(0.7f, 0.7f, 0.7f);
+        [SerializeField] private Color leftColor = Colors.IsometricLeftWall;
 
         [Tooltip("Color for Z-aligned walls (more shaded)")]
-        [SerializeField] private Color rightColor = new(0.5f, 0.5f, 0.5f);
+        [SerializeField] private Color rightColor = Colors.IsometricRightWall;
 
         [Tooltip("Color for floor tiles")]
-        [SerializeField] private Color floorColor = new(0.3f, 0.3f, 0.3f);
+        [SerializeField] private Color floorColor = Colors.IsometricFloor;
 
         [Tooltip("Outline color for definition")]
-        [SerializeField] private Color outlineColor = new(0.1f, 0.1f, 0.1f);
+        [SerializeField] private Color outlineColor = Colors.IsometricOutline;
 
         [Header("Rendering")]
         [Tooltip("Draw outlines around wall faces for definition")]
@@ -60,7 +58,7 @@ namespace Assets.Scripts.Visualization
 
         private Texture2D texture;
         private Color32[] pixels;
-        private readonly List<IsoShape> shapes = new List<IsoShape>();
+        private readonly List<IsoShape> shapes = new();
         private IMazeTopology currentTopology;
 
         private static readonly System.Comparison<IsoShape> ShapeSort = CompareShapes;
@@ -113,7 +111,7 @@ namespace Assets.Scripts.Visualization
             Bounds bounds = topology.GetBounds();
             float pixelsPerUnit = Mathf.Max(0.0001f, cellSize);
 
-            Vector3 originUnits = new Vector3(bounds.min.x, 0f, bounds.min.z);
+            Vector3 originUnits = new(bounds.min.x, 0f, bounds.min.z);
 
             // Floors (polygons, any vertex count)
             foreach (var poly in topology.GetFloorPolygons())
@@ -145,7 +143,7 @@ namespace Assets.Scripts.Visualization
             }
 
             // Walls (quads)
-            float wallHeightUnits = wallHeight / pixelsPerUnit; // convert pixels→units, then we convert back to pixels in projection
+            float wallHeightUnits = wallHeight / pixelsPerUnit; // convert pixels to units, then we convert back to pixels in projection
             foreach (var quad in topology.GetWallQuads(wallHeightUnits))
             {
                 Vector3 u0 = quad.BottomLeft;
@@ -204,8 +202,8 @@ namespace Assets.Scripts.Visualization
 
         private Vector2 WorldToIso(Vector3 worldPosPixels)
         {
-            float isoX = (worldPosPixels.x - worldPosPixels.z) * COS_30;
-            float isoY = worldPosPixels.y - (worldPosPixels.x + worldPosPixels.z) * SIN_30;
+            float isoX = (worldPosPixels.x - worldPosPixels.z) * MathConstants.Cos30;
+            float isoY = worldPosPixels.y - (worldPosPixels.x + worldPosPixels.z) * MathConstants.Sin30;
 
             return new Vector2(isoX, isoY) * scale;
         }
@@ -224,20 +222,20 @@ namespace Assets.Scripts.Visualization
             Vector2 max = Vector2.one * float.MinValue;
 
             foreach (var shape in shapes)
-            {
                 foreach (var v in shape.vertices)
                 {
                     min = Vector2.Min(min, v);
                     max = Vector2.Max(max, v);
                 }
-            }
 
             if (shapes.Count == 0)
             {
                 // Minimal texture fallback
-                texture = new Texture2D(64, 64);
-                texture.filterMode = FilterMode.Point;
-                texture.wrapMode = TextureWrapMode.Clamp;
+                texture = new Texture2D(64, 64)
+                {
+                    filterMode = FilterMode.Point,
+                    wrapMode = TextureWrapMode.Clamp
+                };
 
                 pixels = new Color32[64 * 64];
                 var clear = (Color32)Color.clear;
@@ -253,17 +251,17 @@ namespace Assets.Scripts.Visualization
 
             Vector2 offset = -min + Vector2.one * padding;
 
-            texture = new Texture2D(width, height);
-            texture.filterMode = FilterMode.Point;
-            texture.wrapMode = TextureWrapMode.Clamp;
+            texture = new Texture2D(width, height)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
 
             pixels = new Color32[width * height];
             var clear32 = (Color32)Color.clear;
-            for (int i = 0; i < pixels.Length; i++)
-                pixels[i] = clear32;
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = clear32;
 
-            foreach (var shape in shapes)
-                DrawShape(shape, offset);
+            foreach (var shape in shapes) DrawShape(shape, offset);
 
             texture.SetPixels32(pixels);
             texture.Apply();
@@ -387,11 +385,9 @@ namespace Assets.Scripts.Visualization
             while (true)
             {
                 for (int tx = -halfThick; tx <= halfThick; tx++)
-                {
                     for (int ty = -halfThick; ty <= halfThick; ty++)
                         SetPixel(x0 + tx, y0 + ty, color);
-                }
-
+                
                 if (x0 == x1 && y0 == y1) break;
 
                 int e2 = 2 * err;
@@ -407,8 +403,7 @@ namespace Assets.Scripts.Visualization
             if (x >= 0 && x < texture.width && y >= 0 && y < texture.height)
             {
                 int index = y * texture.width + x;
-                if (index >= 0 && index < pixels.Length)
-                    pixels[index] = color;
+                if (index >= 0 && index < pixels.Length) pixels[index] = color;
             }
         }
 

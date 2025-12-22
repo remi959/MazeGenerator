@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using Assets.Scripts.Cells;
 using Assets.Scripts.Core;
 using Assets.Scripts.Data;
@@ -21,7 +20,7 @@ namespace Assets.Scripts.Topologies
         private SquareCell[,] grid;
         private int width;
         private int height;
-        private float cellSize = 1f;
+        private readonly float cellSize = 1f;
 
         #endregion
 
@@ -59,20 +58,21 @@ namespace Assets.Scripts.Topologies
 
         public override Bounds GetBounds()
         {
-            Vector3 center = new Vector3(width * cellSize / 2f, 0, height * cellSize / 2f);
-            Vector3 size = new Vector3(width * cellSize, 0, height * cellSize);
+            Vector3 center = new(width * cellSize / 2f, 0, height * cellSize / 2f);
+            Vector3 size = new(width * cellSize, 0, height * cellSize);
             return new Bounds(center, size);
         }
 
         public override IEnumerable<WallSegment> GetWallSegments()
         {
-            var segments = new List<WallSegment>();
-
-            // Outer border
-            segments.Add(new WallSegment(0, 0, width * cellSize, 0)); // Bottom
-            segments.Add(new WallSegment(0, height * cellSize, width * cellSize, height * cellSize)); // Top
-            segments.Add(new WallSegment(0, 0, 0, height * cellSize)); // Left
-            segments.Add(new WallSegment(width * cellSize, 0, width * cellSize, height * cellSize)); // Right
+            var segments = new List<WallSegment>
+            {
+                // Outer border
+                new(0, 0, width * cellSize, 0), // Bottom
+                new(0, height * cellSize, width * cellSize, height * cellSize), // Top
+                new(0, 0, 0, height * cellSize), // Left
+                new(width * cellSize, 0, width * cellSize, height * cellSize) // Right
+            };
 
             // Internal walls
             for (int y = 0; y < height; y++)
@@ -234,8 +234,7 @@ namespace Assets.Scripts.Topologies
                 int nx = x + dx;
                 int ny = y + dy;
 
-                if (IsInBounds(nx, ny))
-                    cell.SetNeighbor((int)direction, grid[nx, ny]);
+                if (IsInBounds(nx, ny)) cell.SetNeighbor((int)direction, grid[nx, ny]);
             }
         }
 

@@ -7,10 +7,7 @@ namespace Assets.Scripts.Shared.Interfaces
 {
     /// <summary>
     /// Defines the topology (structure) of a maze.
-    /// Responsible for cell arrangement, neighbor relationships, and geometry.
-    /// 
-    /// IMPORTANT: Now extends IMazeGeometry to provide rendering instructions!
-    /// This makes visualizers completely topology-agnostic.
+    /// Responsible for cell arrangement, neighbor relationships, and geometry.c.
     /// </summary>
     public interface IMazeTopology : IMazeGeometry
     {
@@ -39,21 +36,16 @@ namespace Assets.Scripts.Shared.Interfaces
         /// Initializes the topology with the given settings.
         /// Creates cells and establishes neighbor relationships.
         /// </summary>
-        /// <param name="settings">Configuration settings.</param>
         void Initialize(MazeSettings settings);
 
         /// <summary>
         /// Gets a cell by its unique identifier.
         /// </summary>
-        /// <param name="id">Cell ID.</param>
-        /// <returns>The cell, or null if not found.</returns>
         CellBase GetCell(int id);
 
         /// <summary>
         /// Gets a random cell from the topology.
         /// </summary>
-        /// <param name="random">Random number generator.</param>
-        /// <returns>A random cell.</returns>
         CellBase GetRandomCell(System.Random random);
 
         /// <summary>

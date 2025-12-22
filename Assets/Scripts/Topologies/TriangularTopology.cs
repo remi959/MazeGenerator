@@ -3,6 +3,7 @@ using Assets.Scripts.Cells;
 using Assets.Scripts.Core;
 using Assets.Scripts.Data;
 using Assets.Scripts.Shared.Enums;
+using Assets.Scripts.Shared.Helpers;
 using Assets.Scripts.Shared.Interfaces;
 using UnityEngine;
 
@@ -17,23 +18,23 @@ namespace Assets.Scripts.Topologies
     ///   (This differs from the hex topology, which treats row as increasing downward.)
     ///
     /// LAYOUT:
-    /// Triangles alternate between pointing up (▲) and down (▼).
+    /// Triangles alternate between pointing up and down.
     /// Orientation determined by (x + y) % 2:
-    /// - Even = Upward (▲)
-    /// - Odd = Downward (▼)
+    /// - Even = Upward
+    /// - Odd = Downward
     /// 
-    /// UPWARD TRIANGLE (▲):
-    ///        v2 (apex)
+    /// UPWARD TRIANGLE:
+    ///        v2 
     ///       /  \
     ///      /    \
     ///     v0----v1
     ///   (left) (right)
     /// 
-    /// DOWNWARD TRIANGLE (▼):
+    /// DOWNWARD TRIANGLE:
     ///     v0----v1
     ///      \    /
     ///       \  /
-    ///        v2 (apex)
+    ///        v2 
     /// 
     /// DIRECTIONS:
     /// - East (0): Right edge - shares edge with x+1 neighbor
@@ -48,8 +49,8 @@ namespace Assets.Scripts.Topologies
         private TriangleCell[,] grid;
         private int width;
         private int height;
-        private float cellSize = 1f;
-        
+        private readonly float cellSize = 1f;
+
         // Triangle dimensions
         private float triHeight;  // sqrt(3)/2 * cellSize
         private float halfSide;   // cellSize / 2
@@ -72,7 +73,7 @@ namespace Assets.Scripts.Topologies
             height = settings.Height;
 
             // Precompute dimensions
-            triHeight = cellSize * Mathf.Sqrt(3f) / 2f;
+            triHeight = cellSize * MathConstants.HalfSqrt3;
             halfSide = cellSize / 2f;
 
             grid = new TriangleCell[width, height];
@@ -80,8 +81,6 @@ namespace Assets.Scripts.Topologies
 
             CreateCells();
             ConfigureNeighbors();
-
-            Debug.Log($"[TriTopology] Created {CellCount} cells");
         }
 
         public TriangleCell GetCellAt(int x, int y)
@@ -110,10 +109,9 @@ namespace Assets.Scripts.Topologies
         public override IEnumerable<WallSegment> GetWallSegments()
         {
             var segments = new List<WallSegment>();
-            var drawnEdges = new HashSet<string>();
+            var drawnEdges = new HashSet<long>();
 
             for (int y = 0; y < height; y++)
-            {
                 for (int x = 0; x < width; x++)
                 {
                     var cell = GetCellAt(x, y);
@@ -131,11 +129,9 @@ namespace Assets.Scripts.Topologies
                         // West wall
                         if (ShouldDrawWall(cell, (int)TriangleDirection.West))
                             TryAddEdge(segments, drawnEdges, verts[0], verts[2]);
-
                         // East wall
                         if (ShouldDrawWall(cell, (int)TriangleDirection.East))
                             TryAddEdge(segments, drawnEdges, verts[2], verts[1]);
-
                         // South wall
                         if (ShouldDrawWall(cell, (int)TriangleDirection.South))
                             TryAddEdge(segments, drawnEdges, verts[0], verts[1]);
@@ -150,17 +146,14 @@ namespace Assets.Scripts.Topologies
                         // West wall
                         if (ShouldDrawWall(cell, (int)TriangleDirection.West))
                             TryAddEdge(segments, drawnEdges, verts[2], verts[0]);
-
                         // East wall
                         if (ShouldDrawWall(cell, (int)TriangleDirection.East))
                             TryAddEdge(segments, drawnEdges, verts[1], verts[2]);
-
                         // North wall
                         if (ShouldDrawWall(cell, (int)TriangleDirection.North))
                             TryAddEdge(segments, drawnEdges, verts[0], verts[1]);
                     }
                 }
-            }
 
             return segments;
         }
@@ -187,7 +180,7 @@ namespace Assets.Scripts.Topologies
         public override IEnumerable<WallQuad> GetWallQuads(float wallHeight)
         {
             var quads = new List<WallQuad>();
-            var drawnEdges = new HashSet<string>();
+            var drawnEdges = new HashSet<long>();
 
             for (int y = 0; y < height; y++)
             {
@@ -240,9 +233,9 @@ namespace Assets.Scripts.Topologies
                 // v0: left bottom, v1: right bottom, v2: top
                 return new Vector2[]
                 {
-                    new Vector2(baseX, baseZ),
-                    new Vector2(baseX + cellSize, baseZ),
-                    new Vector2(baseX + halfSide, baseZ + triHeight)
+                    new(baseX, baseZ),
+                    new(baseX + cellSize, baseZ),
+                    new(baseX + halfSide, baseZ + triHeight)
                 };
             }
             else
@@ -250,9 +243,9 @@ namespace Assets.Scripts.Topologies
                 // v0: left top, v1: right top, v2: bottom
                 return new Vector2[]
                 {
-                    new Vector2(baseX, baseZ + triHeight),
-                    new Vector2(baseX + cellSize, baseZ + triHeight),
-                    new Vector2(baseX + halfSide, baseZ)
+                    new(baseX, baseZ + triHeight),
+                    new(baseX + cellSize, baseZ + triHeight),
+                    new(baseX + halfSide, baseZ)
                 };
             }
         }
@@ -266,30 +259,27 @@ namespace Assets.Scripts.Topologies
             {
                 return new Vector3[]
                 {
-                    new Vector3(baseX, 0, baseZ),
-                    new Vector3(baseX + cellSize, 0, baseZ),
-                    new Vector3(baseX + halfSide, 0, baseZ + triHeight)
+                    new(baseX, 0, baseZ),
+                    new(baseX + cellSize, 0, baseZ),
+                    new(baseX + halfSide, 0, baseZ + triHeight)
                 };
             }
             else
             {
                 return new Vector3[]
                 {
-                    new Vector3(baseX, 0, baseZ + triHeight),
-                    new Vector3(baseX + cellSize, 0, baseZ + triHeight),
-                    new Vector3(baseX + halfSide, 0, baseZ)
+                    new(baseX, 0, baseZ + triHeight),
+                    new(baseX + cellSize, 0, baseZ + triHeight),
+                    new(baseX + halfSide, 0, baseZ)
                 };
             }
         }
 
-        private bool ShouldDrawWall(TriangleCell cell, int direction)
-        {
-            return cell.IsBorder(direction) || cell.HasWall(direction);
-        }
+        private bool ShouldDrawWall(TriangleCell cell, int direction) => cell.IsBorder(direction) || cell.HasWall(direction);
 
-        private void TryAddEdge(List<WallSegment> segments, HashSet<string> drawn, Vector2 p1, Vector2 p2)
+        private void TryAddEdge(List<WallSegment> segments, HashSet<long> drawn, Vector2 p1, Vector2 p2)
         {
-            string key = CreateEdgeKey(p1, p2);
+            long key = CreateEdgeKey(p1, p2);
             if (!drawn.Contains(key))
             {
                 drawn.Add(key);
@@ -297,9 +287,9 @@ namespace Assets.Scripts.Topologies
             }
         }
 
-        private void TryAddWallQuad(List<WallQuad> quads, HashSet<string> drawn, Vector3 p1, Vector3 p2, float h)
+        private void TryAddWallQuad(List<WallQuad> quads, HashSet<long> drawn, Vector3 p1, Vector3 p2, float h)
         {
-            string key = CreateEdgeKey(new Vector2(p1.x, p1.z), new Vector2(p2.x, p2.z));
+            long key = CreateEdgeKey(new Vector2(p1.x, p1.z), new Vector2(p2.x, p2.z));
             if (!drawn.Contains(key))
             {
                 drawn.Add(key);
@@ -307,17 +297,37 @@ namespace Assets.Scripts.Topologies
             }
         }
 
-        private string CreateEdgeKey(Vector2 p1, Vector2 p2)
+        /// <summary>
+        /// Creates a canonical edge key using bit packing instead of string concatenation.
+        /// This avoids string allocations in hot paths.
+        /// Points are normalized to always order by x first, then y.
+        /// </summary>
+        private long CreateEdgeKey(Vector2 p1, Vector2 p2)
         {
+            // Scale to integer space (1000x precision)
             int x1 = Mathf.RoundToInt(p1.x * 1000);
             int y1 = Mathf.RoundToInt(p1.y * 1000);
             int x2 = Mathf.RoundToInt(p2.x * 1000);
             int y2 = Mathf.RoundToInt(p2.y * 1000);
 
+            // Normalize order for canonical key
+            int ax, ay, bx, by;
             if (x1 < x2 || (x1 == x2 && y1 < y2))
-                return $"{x1},{y1}-{x2},{y2}";
+            {
+                ax = x1; ay = y1; bx = x2; by = y2;
+            }
             else
-                return $"{x2},{y2}-{x1},{y1}";
+            {
+                ax = x2; ay = y2; bx = x1; by = y1;
+            }
+
+            // Pack into a single long (16 bits per coordinate, fits 0..65535)
+            // Shift to positive range since coordinates might be negative
+            const int offset = 32768;
+            return ((long)(ax + offset) << 48) |
+                   ((long)(ay + offset) << 32) |
+                   ((long)(bx + offset) << 16) |
+                   (long)(by + offset);
         }
 
         #endregion
@@ -345,7 +355,7 @@ namespace Assets.Scripts.Topologies
                 for (int x = 0; x < width; x++)
                 {
                     var cell = grid[x, y];
-                    
+
                     // East neighbor (x+1, same y)
                     if (IsInBounds(x + 1, y))
                         cell.SetNeighbor((int)TriangleDirection.East, grid[x + 1, y]);

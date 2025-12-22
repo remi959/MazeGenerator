@@ -1,3 +1,4 @@
+using Assets.Scripts.Shared.Helpers;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -14,8 +15,6 @@ namespace Assets.Scripts.Visualization
 
         private const int MAX_WALLS_PER_BATCH = 2000;
         private const float DEFAULT_PLACEHOLDER_SIZE = 200f;
-        private const float PLACEHOLDER_BACKGROUND_GRAY = 0.2f;
-        private const float PLACEHOLDER_CROSS_GRAY = 0.4f;
         private const float PLACEHOLDER_LINE_WIDTH = 2f;
         private const float PLACEHOLDER_CROSS_MARGIN = 10f;
 
@@ -32,10 +31,7 @@ namespace Assets.Scripts.Visualization
 
         #region Constructor
 
-        public MazeVisualElement()
-        {
-            generateVisualContent += OnGenerateVisualContent;
-        }
+        public MazeVisualElement() => generateVisualContent += OnGenerateVisualContent;
 
         #endregion
 
@@ -79,29 +75,23 @@ namespace Assets.Scripts.Visualization
         {
             var cellPolygons = Visualizer.CellPolygons;
             var highlights = Visualizer.CellHighlights;
-            
-            if (cellPolygons == null || highlights == null || highlights.Count == 0)
-                return;
 
-            Color highlightColor = Visualizer.HighlightColor;
-            Color trailColor = Visualizer.TrailColor;
+            if (cellPolygons == null || highlights == null || highlights.Count == 0) return;
 
             foreach (var poly in cellPolygons)
             {
-                if (!highlights.TryGetValue(poly.CellId, out float intensity))
-                    continue;
+                if (!highlights.TryGetValue(poly.CellId, out float intensity)) continue;
 
-                if (poly.Vertices == null || poly.Vertices.Length < 3)
-                    continue;
+                if (poly.Vertices == null || poly.Vertices.Length < 3) continue;
 
-                // Lerp between trail color (low intensity) and highlight color (high intensity)
-                Color cellColor = Color.Lerp(trailColor, highlightColor, intensity);
+                // Get color based on current color mode and intensity
+                Color cellColor = Visualizer.GetColorForIntensity(intensity);
                 painter.fillColor = cellColor;
 
                 painter.BeginPath();
                 painter.MoveTo(poly.Vertices[0] * Zoom);
-                for (int i = 1; i < poly.Vertices.Length; i++)
-                    painter.LineTo(poly.Vertices[i] * Zoom);
+                
+                for (int i = 1; i < poly.Vertices.Length; i++) painter.LineTo(poly.Vertices[i] * Zoom);
                 painter.ClosePath();
                 painter.Fill();
             }
@@ -147,7 +137,7 @@ namespace Assets.Scripts.Visualization
             float height = contentRect.height > 0 ? contentRect.height : DEFAULT_PLACEHOLDER_SIZE;
 
             // Draw placeholder rectangle
-            painter.fillColor = new Color(PLACEHOLDER_BACKGROUND_GRAY, PLACEHOLDER_BACKGROUND_GRAY, PLACEHOLDER_BACKGROUND_GRAY);
+            painter.fillColor = new Color(Colors.PlaceholderBackground, Colors.PlaceholderBackground, Colors.PlaceholderBackground);
             painter.BeginPath();
             painter.MoveTo(new Vector2(0, 0));
             painter.LineTo(new Vector2(width, 0));
@@ -157,7 +147,7 @@ namespace Assets.Scripts.Visualization
             painter.Fill();
 
             // Draw "No Maze" cross
-            painter.strokeColor = new Color(PLACEHOLDER_CROSS_GRAY, PLACEHOLDER_CROSS_GRAY, PLACEHOLDER_CROSS_GRAY);
+            painter.strokeColor = new Color(Colors.PlaceholderCross, Colors.PlaceholderCross, Colors.PlaceholderCross);
             painter.lineWidth = PLACEHOLDER_LINE_WIDTH;
             painter.BeginPath();
             painter.MoveTo(new Vector2(PLACEHOLDER_CROSS_MARGIN, PLACEHOLDER_CROSS_MARGIN));

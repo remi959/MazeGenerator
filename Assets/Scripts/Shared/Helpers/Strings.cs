@@ -33,6 +33,7 @@ namespace Assets.Scripts.Shared.Helpers
         public const string SETTINGS_TOGGLE_BUTTON = "settings-toggle-button";
         public const string SETTINGS_PANEL = "settings-panel";
         public const string SETTINGS_HIDDEN_CLASS = "settings-hidden";
+        public const string COLOR_MODE_DROPDOWN = "color-mode-dropdown";
 
         /// ---------------------------------------------------------------------
         /// Event Names
@@ -60,7 +61,6 @@ namespace Assets.Scripts.Shared.Helpers
         /// ---------------------------------------------------------------------
         public const string VECTOR_VISUALIZER_NAME = "Vector (2D)";
         public const string TEXTURE_VISUALIZER_NAME = "Texture (2D)";
-        public const string MESH3D_VISUALIZER_NAME = "3D Mesh";
         public const string ISOMETRIC_VISUALIZER_NAME = "Isometric (2.5D)";
     }
 }

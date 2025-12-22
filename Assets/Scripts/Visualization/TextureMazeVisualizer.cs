@@ -5,7 +5,6 @@ namespace Assets.Scripts.Visualization
 {
     /// <summary>
     /// Texture-based maze visualizer.
-    /// Topology-agnostic: consumes IMazeGeometry wall segments.
     /// </summary>
     public class TextureMazeVisualizer : MonoBehaviour, IMazeVisualizer
     {
@@ -107,9 +106,11 @@ namespace Assets.Scripts.Visualization
 
         private void CreateTexture()
         {
-            mazeTexture = new Texture2D(texWidth, texHeight);
-            mazeTexture.filterMode = FilterMode.Point;
-            mazeTexture.wrapMode = TextureWrapMode.Clamp;
+            mazeTexture = new Texture2D(texWidth, texHeight)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
             pixels = new Color[texWidth * texHeight];
         }
 
@@ -148,12 +149,8 @@ namespace Assets.Scripts.Visualization
             while (true)
             {
                 for (int tx = -halfThick; tx <= halfThick; tx++)
-                {
                     for (int ty = -halfThick; ty <= halfThick; ty++)
-                    {
                         SetPixel(x0 + tx, y0 + ty, color);
-                    }
-                }
 
                 if (x0 == x1 && y0 == y1) break;
                 int e2 = 2 * err;

@@ -45,6 +45,11 @@
             </ui:VisualElement>
 
             <ui:VisualElement class="input-row">
+                <ui:Label text="Trail Color" class="input-label"/>
+                <ui:DropdownField name="color-mode-dropdown" class="dropdown-field"/>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="input-row">
                 <ui:Label text="Speed" class="input-label"/>
                 <ui:SliderInt name="speed-slider" low-value="100" high-value="50000" value="8000" class="size-slider"/>
             </ui:VisualElement>

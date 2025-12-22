@@ -2,9 +2,6 @@ namespace Assets.Scripts.Shared.Interfaces
 {
     /// <summary>
     /// Interface for maze visualization implementations.
-    /// 
-    /// UPDATED: Now works with IMazeTopology instead of legacy MazeData.
-    /// This allows visualizing any topology type (rectangular, hex, circular, etc.)
     /// </summary>
     public interface IMazeVisualizer
     {

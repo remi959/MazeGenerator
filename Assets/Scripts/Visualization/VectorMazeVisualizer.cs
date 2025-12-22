@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Assets.Scripts.Shared.Enums;
+using Assets.Scripts.Shared.Helpers;
 using Assets.Scripts.Shared.Interfaces;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -9,6 +11,18 @@ namespace Assets.Scripts.Visualization
     /// Vector-based maze visualizer.
     /// Topology-agnostic: consumes IMazeGeometry wall segments.
     /// Supports cell highlighting for step-by-step generation visualization.
+    /// 
+    /// COLOR MODES:
+    /// The visualizer supports multiple color modes for cell highlighting during generation:
+    /// - Solid: Single color with fading trail (default green)
+    /// - Rainbow: Full spectrum cycling based on visit order
+    /// - Heat: Blue (cold/old) to red (hot/new) gradient
+    /// - Ocean: Deep blue to seafoam green gradient
+    /// - Neon: Purple to magenta gradient
+    /// - Grayscale: Dark to light gray gradient
+    /// 
+    /// Each mode uses the trail system where recent cells are tracked and colored
+    /// based on their position in the visit history.
     /// </summary>
     public class VectorMazeVisualizer : MonoBehaviour, IMazeVisualizer
     {
@@ -17,10 +31,10 @@ namespace Assets.Scripts.Visualization
         [Header("Colors")]
         [SerializeField] private Color wallColor = Color.black;
         [SerializeField] private Color pathColor = Color.white;
-        
+
         [Header("Highlight Colors")]
-        [SerializeField] private Color highlightColor = new Color(0.2f, 0.8f, 0.2f, 1f);
-        [SerializeField] private Color trailColor = new Color(0.6f, 0.9f, 0.6f, 1f);
+        [SerializeField] private Color highlightColor = Colors.VectorHighlight;
+        [SerializeField] private Color trailColor = Colors.VectorTrail;
 
         [Header("Size Settings")]
         [Tooltip("Pixels per topology unit")]
@@ -30,7 +44,7 @@ namespace Assets.Scripts.Visualization
         [SerializeField] private float wallThickness = 2f;
         [SerializeField] private LineCap lineCap = LineCap.Round;
         [SerializeField] private LineJoin lineJoin = LineJoin.Round;
-        
+
         [Header("Highlight Settings")]
         [Tooltip("Number of recent cells to show in the trail")]
         [SerializeField] private int trailLength = 20;
@@ -49,6 +63,8 @@ namespace Assets.Scripts.Visualization
         private float offsetX;
         private float offsetY;
 
+        private HighlightColorMode colorMode = HighlightColorMode.Solid;
+
         #endregion
 
         #region Properties
@@ -63,6 +79,12 @@ namespace Assets.Scripts.Visualization
         public Color PathColor => pathColor;
         public Color HighlightColor => highlightColor;
         public Color TrailColor => trailColor;
+
+        public HighlightColorMode ColorMode
+        {
+            get => colorMode;
+            set => colorMode = value;
+        }
 
         public float WallThickness => wallThickness;
         public LineCap LineCapStyle => lineCap;
@@ -98,7 +120,7 @@ namespace Assets.Scripts.Visualization
             foreach (var poly in topology.GetFloorPolygons())
             {
                 if (poly.Vertices == null || poly.Vertices.Length < 3) continue;
-                
+
                 Vector2[] screenVerts = new Vector2[poly.Vertices.Length];
                 for (int i = 0; i < poly.Vertices.Length; i++)
                 {
@@ -142,14 +164,13 @@ namespace Assets.Scripts.Visualization
         {
             // Add to recent cells queue
             recentCells.Enqueue(cellId);
-            
+
             // Remove old cells from queue
-            while (recentCells.Count > trailLength)
-                recentCells.Dequeue();
-            
+            while (recentCells.Count > trailLength) recentCells.Dequeue();
+
             // Rebuild highlight intensities
             cellHighlights.Clear();
-            
+
             int index = 0;
             int count = recentCells.Count;
             foreach (int id in recentCells)
@@ -168,6 +189,17 @@ namespace Assets.Scripts.Visualization
         {
             cellHighlights.Clear();
             recentCells.Clear();
+        }
+
+        /// <summary>
+        /// Gets the color for a cell based on its intensity and the current color mode.
+        /// Intensity ranges from 0 (oldest in trail) to 1 (newest/current cell).
+        /// </summary>
+        /// <param name="intensity">Value from 0 to 1 indicating cell age in trail.</param>
+        /// <returns>The computed color for this cell.</returns>
+        public Color GetColorForIntensity(float intensity)
+        {
+            return HighlightColorCalculator.GetColor(colorMode, intensity, trailColor, highlightColor);
         }
 
         #endregion

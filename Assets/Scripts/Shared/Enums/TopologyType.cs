@@ -24,11 +24,6 @@ namespace Assets.Scripts.Shared.Enums
         /// Upward triangles: E, W, S
         /// Downward triangles: E, W, N
         /// </summary>
-        Triangular,
-
-        /// <summary>
-        /// Reserved for future use - masked/custom cell layouts.
-        /// </summary>
-        Masked
+        Triangular
     }
 }

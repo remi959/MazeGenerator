@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using Assets.Scripts.Core;
 using Assets.Scripts.Shared.Enums;
 using Assets.Scripts.Shared.Interfaces;
@@ -7,11 +6,7 @@ using Assets.Scripts.Shared.Interfaces;
 namespace Assets.Scripts.Algorithms
 {
     /// <summary>
-    /// Hunt-and-Kill maze generation algorithm (often described as "hunt and kill" or "search and kill").
-    ///
-    /// Properties:
-    /// - Generates a perfect maze (spanning tree): no loops, no inaccessible areas.
-    /// - Topology-agnostic: uses CellBase.Neighbors / GetUnvisitedNeighbors() / Link().
+    /// Hunt-and-Kill maze generation algorithm.
     ///
     /// Steps:
     /// 1) Pick a random starting cell.
@@ -21,12 +16,18 @@ namespace Assets.Scripts.Algorithms
     /// </summary>
     public class HuntAndKillAlgorithm : AlgorithmBase
     {
+        // Pooled list to avoid LINQ allocations in hot paths
+        private readonly List<CellBase> tempUnvisitedNeighbors = new(8);
+
+        // Track where the last hunt left off to avoid rescanning visited cells
+        private int lastHuntIndex;
+
         public override AlgorithmType Type => AlgorithmType.HuntAndKill;
         public override string DisplayName => "Hunt-and-Kill";
 
         protected override void ExecuteAlgorithm(IMazeTopology topology)
         {
-            foreach (var _ in ExecuteAlgorithmSteps(topology)) { }
+            foreach (var step in ExecuteAlgorithmSteps(topology)) { }
         }
 
         protected override IEnumerable<MazeStep> ExecuteAlgorithmSteps(IMazeTopology topology)
@@ -37,42 +38,22 @@ namespace Assets.Scripts.Algorithms
             if (current == null) yield break;
 
             current.Visited = true;
+            lastHuntIndex = 0; // Reset hunt tracking for new generation
 
             while (true)
             {
-                var unvisitedNeighbors = current.GetUnvisitedNeighbors().ToList();
-                if (unvisitedNeighbors.Count > 0)
+                // Kill phase: random walk from current cell
+                var nextCell = PerformKillPhase(current, out var from, out var to);
+                if (nextCell != null)
                 {
-                    var next = GetRandomElement(unvisitedNeighbors);
-                    current.Link(next);
-                    next.Visited = true;
-
-                    yield return new MazeStep(current, next);
-
-                    current = next;
+                    yield return new MazeStep(from, to);
+                    current = nextCell;
                     continue;
                 }
 
-                CellBase hunted = null;
-                CellBase visitedNeighbor = null;
-
-                foreach (var cell in topology.Cells)
-                {
-                    if (cell == null || cell.Visited) continue;
-
-                    foreach (var n in cell.Neighbors)
-                    {
-                        if (n == null || !n.Visited) continue;
-                        hunted = cell;
-                        visitedNeighbor = n;
-                        break;
-                    }
-
-                    if (hunted != null) break;
-                }
-
-                if (hunted == null)
-                    break;
+                // Hunt phase: find unvisited cell with visited neighbor
+                var (hunted, visitedNeighbor) = PerformHuntPhase(topology);
+                if (hunted == null) break;
 
                 hunted.Link(visitedNeighbor);
                 hunted.Visited = true;
@@ -81,6 +62,66 @@ namespace Assets.Scripts.Algorithms
 
                 current = hunted;
             }
+        }
+
+        /// <summary>
+        /// Kill phase: attempts to move to an unvisited neighbor.
+        /// Returns the next cell if found, null if dead end.
+        /// </summary>
+        private CellBase PerformKillPhase(CellBase current, out CellBase from, out CellBase to)
+        {
+            tempUnvisitedNeighbors.Clear();
+
+            foreach (var n in current.GetUnvisitedNeighbors())
+                tempUnvisitedNeighbors.Add(n);
+            
+            if (tempUnvisitedNeighbors.Count > 0)
+            {
+                var next = GetRandomElement(tempUnvisitedNeighbors);
+                current.Link(next);
+                next.Visited = true;
+
+                from = current;
+                to = next;
+                return next;
+            }
+
+            from = null;
+            to = null;
+            return null;
+        }
+
+        /// <summary>
+        /// Hunt phase: scans for an unvisited cell that has at least one visited neighbor.
+        /// Starts from lastHuntIndex to avoid rescanning cells that are already visited.
+        /// Returns (huntedCell, visitedNeighbor) or (null, null) if all cells are visited.
+        /// </summary>
+        private (CellBase hunted, CellBase visitedNeighbor) PerformHuntPhase(IMazeTopology topology)
+        {
+            int cellCount = topology.CellCount;
+
+            // Start scanning from where we left off
+            for (int i = lastHuntIndex; i < cellCount; i++)
+            {
+                var cell = topology.GetCell(i);
+                if (cell == null || cell.Visited)
+                {
+                    // Skip visited cells; next hunt can start after this
+                    if (cell != null && cell.Visited && i == lastHuntIndex)
+                        lastHuntIndex = i + 1;
+                    continue;
+                }
+
+                foreach (var n in cell.Neighbors)
+                {
+                    if (n == null || !n.Visited) continue;
+
+                    // Found an unvisited cell with a visited neighbor
+                    return (cell, n);
+                }
+            }
+
+            return (null, null);
         }
     }
 }

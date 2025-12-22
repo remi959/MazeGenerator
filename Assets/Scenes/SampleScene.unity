@@ -499,8 +499,9 @@ GameObject:
   - component: {fileID: 1439401602}
   - component: {fileID: 1439401604}
   - component: {fileID: 1439401606}
-  - component: {fileID: 1439401607}
   - component: {fileID: 1439401608}
+  - component: {fileID: 1439401610}
+  - component: {fileID: 1439401609}
   m_Layer: 0
   m_Name: MazeManager
   m_TagString: Untagged
@@ -526,7 +527,6 @@ MonoBehaviour:
     seed: -1
   topologyType: 0
   algorithmType: 0
-  ensureVisualizersOnAwake: 1
 --- !u!4 &1439401603
 Transform:
   m_ObjectHideFlags: 0
@@ -557,9 +557,13 @@ MonoBehaviour:
   uiDocument: {fileID: 37107599}
   mazeController: {fileID: 1439401602}
   generateOnStart: 0
-  minZoom: 0.1
-  maxZoom: 10
-  zoomStep: 0.25
+  zoomController:
+    minZoom: 0.1
+    maxZoom: 10
+    zoomStep: 0.25
+  vectorStepsPerSecondDefault: 100
+  vectorMaxStepsPerFrame: 5000
+  vectorRenderUpdatesPerSecond: 20
 --- !u!114 &1439401606
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -574,29 +578,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Visualization.VectorMazeVisualizer
   wallColor: {r: 0, g: 0, b: 0, a: 1}
   pathColor: {r: 1, g: 1, b: 1, a: 1}
+  highlightColor: {r: 0.2, g: 0.8, b: 0.2, a: 1}
+  trailColor: {r: 0.6, g: 0.9, b: 0.6, a: 1}
   cellSize: 20
   wallThickness: 2
   lineCap: 1
   lineJoin: 2
---- !u!114 &1439401607
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1439401601}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ad3d325f96754fe45b4a57310257e27f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Visualization.Mesh3DMazeVisualizer
-  wallColor: {r: 0, g: 0, b: 0, a: 1}
-  floorColor: {r: 1, g: 1, b: 1, a: 1}
-  cellSize: 1
-  wallHeight: 0.5
-  previewTextureSize: 1024
-  previewWallThickness: 2
-  previewPadding: 8
+  trailLength: 20
 --- !u!114 &1439401608
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -619,6 +607,38 @@ MonoBehaviour:
   drawOutlines: 1
   outlineWidth: 1
   padding: 100
+--- !u!114 &1439401609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1439401601}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b4b5410e004bf343b3a567cc89f3d09, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Visualization.VisualizerRegistry
+  ensureVisualizersOnAwake: 1
+--- !u!114 &1439401610
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1439401601}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e06882509b46f9c4a83917749d22b134, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Visualization.TextureMazeVisualizer
+  wallColor: {r: 0, g: 0, b: 0, a: 1}
+  pathColor: {r: 1, g: 1, b: 1, a: 1}
+  cellSize: 20
+  targetTextureSize: 800
+  autoScale: 1
+  wallThicknessRatio: 0.15
+  minWallThickness: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -5,8 +5,6 @@ namespace Assets.Scripts.Shared.Interfaces
 {
     /// <summary>
     /// Geometry information provided by topologies for rendering.
-    /// This makes visualizers completely topology-agnostic!
-    /// 
     /// Instead of visualizers knowing about squares, hexes, triangles,
     /// the topology provides generic geometry that any visualizer can render.
     /// </summary>
@@ -112,11 +110,11 @@ namespace Assets.Scripts.Shared.Interfaces
         /// <summary>
         /// Center point of the quad (for sorting/positioning).
         /// </summary>
-        public Vector3 Center => (BottomLeft + BottomRight + TopRight + TopLeft) / 4f;
+        public readonly Vector3 Center => (BottomLeft + BottomRight + TopRight + TopLeft) / 4f;
 
         /// <summary>
         /// Depth key for sorting (back-to-front rendering).
         /// </summary>
-        public float DepthKey => -(Center.z + Center.x) - Center.y * 0.1f;
+        public readonly float DepthKey => -(Center.z + Center.x) - Center.y * 0.1f;
     }
 }

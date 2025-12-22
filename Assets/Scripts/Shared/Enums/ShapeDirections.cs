@@ -12,7 +12,7 @@ namespace Assets.Scripts.Shared.Enums
     }
 
     /// <summary>
-    /// Directions for hexagonal cells (pointy-top orientation).
+    /// Directions for hexagonal cells
     /// </summary>
     public enum HexDirection
     {
@@ -30,10 +30,6 @@ namespace Assets.Scripts.Shared.Enums
     /// Triangles alternate between pointing up (△) and down (▽):
     /// - Upward triangles use: East, West, South
     /// - Downward triangles use: East, West, North
-    /// 
-    /// Note: Each triangle only has 3 edges, but we need 4 direction
-    /// constants because upward and downward triangles have different
-    /// edge configurations.
     /// </summary>
     public enum TriangleDirection
     {

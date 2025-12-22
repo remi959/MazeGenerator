@@ -23,7 +23,7 @@ namespace Assets.Scripts.Topologies
     ///   - 3D uses Unity's XZ plane: Vector2.y maps to world Z
     ///   - Therefore, +Z also points DOWN for this topology
     ///
-    /// VERTEX LAYOUT (pointy-top, with +y DOWN):
+    /// VERTEX LAYOUT
     ///          3
     ///        /   \
     ///       4     2
@@ -57,10 +57,10 @@ namespace Assets.Scripts.Topologies
     {
         #region Fields
 
-        private Dictionary<(int q, int r), HexCell> grid;
+        private Dictionary<(int q, int r), HexagonalCell> grid;
         private int width;
         private int height;
-        private float cellSize = 1f;
+        private readonly float cellSize = 1f;
 
         // Precomputed vertex offsets for a unit hex
         private Vector2[] vertexOffsets;
@@ -85,16 +85,14 @@ namespace Assets.Scripts.Topologies
             // Precompute vertex positions
             ComputeVertexOffsets();
 
-            grid = new Dictionary<(int, int), HexCell>();
+            grid = new Dictionary<(int, int), HexagonalCell>();
             InitializeCellList(width * height);
 
             CreateCells();
             ConfigureNeighbors();
-
-            Debug.Log($"[HexTopology] Created {CellCount} cells, grid has {grid.Count} entries");
         }
 
-        public HexCell GetCellAt(int q, int r) => grid.TryGetValue((q, r), out var cell) ? cell : null;
+        public HexagonalCell GetCellAt(int q, int r) => grid.TryGetValue((q, r), out var cell) ? cell : null;
 
         #endregion
 
@@ -107,7 +105,7 @@ namespace Assets.Scripts.Topologies
             float minX = float.MaxValue, maxX = float.MinValue;
             float minZ = float.MaxValue, maxZ = float.MinValue;
 
-            foreach (var cell in allCells.Cast<HexCell>())
+            foreach (var cell in allCells.Cast<HexagonalCell>())
             {
                 Vector2 center = GetHexCenter(cell);
 
@@ -124,8 +122,8 @@ namespace Assets.Scripts.Topologies
                 }
             }
 
-            Vector3 c = new Vector3((minX + maxX) / 2f, 0, (minZ + maxZ) / 2f);
-            Vector3 s = new Vector3(maxX - minX, 0, maxZ - minZ);
+            Vector3 c = new((minX + maxX) / 2f, 0, (minZ + maxZ) / 2f);
+            Vector3 s = new(maxX - minX, 0, maxZ - minZ);
             return new Bounds(c, s);
         }
 
@@ -133,7 +131,7 @@ namespace Assets.Scripts.Topologies
         {
             var segments = new List<WallSegment>();
 
-            foreach (var cell in allCells.Cast<HexCell>())
+            foreach (var cell in allCells.Cast<HexagonalCell>())
             {
                 Vector2 center = GetHexCenter(cell);
 
@@ -143,12 +141,10 @@ namespace Assets.Scripts.Topologies
 
                     // Draw a wall if it's a border OR there is no passage to that neighbor
                     bool shouldDraw = neighbor == null || !cell.IsLinkedTo(neighbor);
-                    if (!shouldDraw)
-                        continue;
+                    if (!shouldDraw) continue;
 
                     // If it's an internal edge, only draw it once (stable dedupe)
-                    if (neighbor != null && neighbor.Id < cell.Id)
-                        continue;
+                    if (neighbor != null && neighbor.Id < cell.Id) continue;
 
                     int v1Idx = GetEdgeStartVertex(dir);
                     int v2Idx = (v1Idx + 1) % 6;
@@ -167,7 +163,7 @@ namespace Assets.Scripts.Topologies
         {
             var polygons = new List<FloorPolygon>();
 
-            foreach (var cell in allCells.Cast<HexCell>())
+            foreach (var cell in allCells.Cast<HexagonalCell>())
             {
                 Vector2 center = GetHexCenter(cell);
 
@@ -191,7 +187,7 @@ namespace Assets.Scripts.Topologies
         {
             var quads = new List<WallQuad>();
 
-            foreach (var cell in allCells.Cast<HexCell>())
+            foreach (var cell in allCells.Cast<HexagonalCell>())
             {
                 Vector2 center = GetHexCenter(cell);
 
@@ -200,11 +196,9 @@ namespace Assets.Scripts.Topologies
                     var neighbor = cell.GetNeighbor(dir);
 
                     bool shouldDraw = neighbor == null || !cell.IsLinkedTo(neighbor);
-                    if (!shouldDraw)
-                        continue;
+                    if (!shouldDraw) continue;
 
-                    if (neighbor != null && neighbor.Id < cell.Id)
-                        continue;
+                    if (neighbor != null && neighbor.Id < cell.Id) continue;
 
                     int v1Idx = GetEdgeStartVertex(dir);
                     int v2Idx = (v1Idx + 1) % 6;
@@ -212,8 +206,8 @@ namespace Assets.Scripts.Topologies
                     Vector2 p1_2d = center + vertexOffsets[v1Idx];
                     Vector2 p2_2d = center + vertexOffsets[v2Idx];
 
-                    Vector3 p1 = new Vector3(p1_2d.x, 0, p1_2d.y);
-                    Vector3 p2 = new Vector3(p2_2d.x, 0, p2_2d.y);
+                    Vector3 p1 = new(p1_2d.x, 0, p1_2d.y);
+                    Vector3 p2 = new(p2_2d.x, 0, p2_2d.y);
 
                     quads.Add(new WallQuad(
                         p1,
@@ -260,7 +254,7 @@ namespace Assets.Scripts.Topologies
                     int q = col - (row / 2);
                     int r = row;
 
-                    var cell = new HexCell(id++, q, r);
+                    var cell = new HexagonalCell(id++, q, r);
                     grid[(q, r)] = cell;
                     AddCell(cell);
                 }
@@ -269,7 +263,7 @@ namespace Assets.Scripts.Topologies
 
         private void ConfigureNeighbors()
         {
-            foreach (var cell in allCells.Cast<HexCell>())
+            foreach (var cell in allCells.Cast<HexagonalCell>())
             {
                 foreach (var direction in DirectionHelper.GetAllHexDirections())
                 {
@@ -287,28 +281,7 @@ namespace Assets.Scripts.Topologies
                     cell.SetNeighbor(dirInt, neighbor);
                     neighbor.SetNeighbor(oppositeInt, cell);
                 }
-            }
-
-            // Debug: detect any remaining one-way neighbor refs
-            int totalDirected = 0;
-            int oneWay = 0;
-
-            foreach (var cell in allCells.Cast<HexCell>())
-            {
-                foreach (var direction in DirectionHelper.GetAllHexDirections())
-                {
-                    int dirInt = (int)direction;
-                    var neighbor = cell.GetNeighbor(dirInt);
-                    if (neighbor == null) continue;
-
-                    totalDirected++;
-                    int oppositeInt = (int)DirectionHelper.GetOpposite(direction);
-                    if (neighbor.GetNeighbor(oppositeInt) != cell)
-                        oneWay++;
-                }
-            }
-
-            Debug.Log($"[HexTopology] Total directed neighbor refs: {totalDirected}, one-way refs: {oneWay}");
+            };
         }
 
         #endregion
@@ -318,26 +291,19 @@ namespace Assets.Scripts.Topologies
         /// <summary>
         /// Gets the center position of a hex cell in world coordinates.
         /// </summary>
-        private Vector2 GetHexCenter(HexCell cell)
+        private Vector2 GetHexCenter(HexagonalCell cell)
         {
-            // For pointy-top hexagons:
-            // Horizontal spacing = sqrt(3) * size
-            // Vertical spacing = 1.5 * size
-            // Odd rows offset by sqrt(3)/2 * size
-
-            float sqrt3 = Mathf.Sqrt(3f);
-            float horizSpacing = sqrt3 * cellSize;
-            float vertSpacing = 1.5f * cellSize;
+            float horizSpacing = MathConstants.Sqrt3 * cellSize;
+            float vertSpacing = MathConstants.HexVerticalSpacing * cellSize;
 
             // Convert axial back to offset for positioning
             int row = cell.R;
             int col = cell.Q + (row / 2);
 
             float x = col * horizSpacing;
-            if (row % 2 == 1)
-            {
-                x += horizSpacing * 0.5f; // Odd rows offset right
-            }
+
+            if (row % 2 == 1) x += horizSpacing * MathConstants.HexOddRowOffset;
+            
             float y = row * vertSpacing;
 
             return new Vector2(x, y);

@@ -1,15 +1,12 @@
 using System.Collections.Generic;
-using System.Linq;
 using Assets.Scripts.Data;
 using Assets.Scripts.Shared.Enums;
 using Assets.Scripts.Shared.Interfaces;
 
 namespace Assets.Scripts.Core
 {
-
     /// <summary>
     /// Abstract base class for maze generation algorithms.
-    /// Works with any IMazeTopology implementation.
     /// </summary>
     public abstract class AlgorithmBase
     {
@@ -47,7 +44,7 @@ namespace Assets.Scripts.Core
         /// <summary>
         /// Generates a maze step-by-step.
         /// Each yielded step represents a single carve/link operation.
-        /// Useful for visualizing the algorithm over time.
+        /// Used for visualizing the algorithm over time.
         /// </summary>
         public IEnumerable<MazeStep> GenerateSteps(IMazeTopology topology, MazeSettings settings)
         {
@@ -87,12 +84,6 @@ namespace Assets.Scripts.Core
         protected T GetRandomElement<T>(IList<T> list)
         {
             return list is { Count: > 0 } ? list[Random.Next(list.Count)] : default;
-        }
-
-        protected T GetRandomElement<T>(IEnumerable<T> enumerable)
-        {
-            var list = enumerable.ToList();
-            return GetRandomElement(list);
         }
 
         #endregion

@@ -4,7 +4,6 @@ namespace Assets.Scripts.Shared.Helpers
 {
     /// <summary>
     /// Utility class providing direction-related calculations for different cell types.
-    /// Centralizes direction logic for reuse across topologies and other systems.
     /// </summary>
     public static class DirectionHelper
     {
